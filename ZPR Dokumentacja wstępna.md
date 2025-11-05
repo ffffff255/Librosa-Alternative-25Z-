@@ -1,6 +1,6 @@
 # Dokumentacja wstępna projektu ZPR
 ## Opis zadania do wykonania
-Niskopoziomowa biblioteka realizująca najważniejsze funkcjonalności `librosa`.  
+Niskopoziomowa biblioteka do analizy audio, realizująca najważniejsze funkcjonalności `librosa`.  
 ## Wybrane języki programowania
 API w Pythonie, backend w Ruście.
 ## Podzadania i sposoby ich rozwiązania
