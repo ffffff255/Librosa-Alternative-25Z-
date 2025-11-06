@@ -1,0 +1,9 @@
+[package]
+name = "backend"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rayon = { version = "1.11.0" }
+symphonia = { version = "0.5.5" }
+rustfft = { version = "6.4.1" }

@@ -1,0 +1,4 @@
+backend/target
+backend/Cargo.lock
+frontend/uv.lock
+frontend/.venv
