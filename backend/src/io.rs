@@ -1,5 +1,6 @@
 use std::{ffi::OsStr, path::Path};
 
+use rustfft::num_complex::Complex;
 use symphonia::core::{
     audio::{AudioBuffer, Signal},
     codecs::{CODEC_TYPE_NULL, Decoder, DecoderOptions},
@@ -9,20 +10,33 @@ use symphonia::core::{
     meta::MetadataOptions,
     probe::Hint,
 };
+type Cf64 = Complex<f64>;
+pub struct SamplesInfo {
+    pub samples: Vec<Cf64>,
+    pub sample_rate: u32,
+}
 
 fn parse_extension(filepath: &str) -> Option<&str> {
     Path::new(filepath).extension().and_then(OsStr::to_str)
 }
 
-pub fn load_file(filepath: &str) -> Result<Vec<f64>, std::io::Error> {
+pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
     // Get the instantiated format reader.
     let mut format = get_format(filepath);
 
     // Find the first audio track with a known (decodeable) codec.
     let track = find_first_track(&format).expect("no supported audio tracks");
-
     // Use the default options for the decoder.
     let dec_opts: DecoderOptions = Default::default();
+    let sample_rate = track.codec_params.sample_rate.map_or_else(
+        || {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Interrupted,
+                "File does not have a specified sample rate, cannot proceed",
+            ))
+        },
+        |sr| Ok(sr),
+    )?;
 
     // Create a decoder for the track.
     let mut decoder = symphonia::default::get_codecs()
@@ -31,7 +45,7 @@ pub fn load_file(filepath: &str) -> Result<Vec<f64>, std::io::Error> {
 
     // Store the track identifier, it will be used to filter packets.
     let track_id = track.id;
-    let mut samples: Vec<f64> = Vec::new();
+    let mut samples: Vec<Cf64> = Vec::new();
     // The decode loop.
     loop {
         // Get the next packet from the media format.
@@ -74,7 +88,10 @@ pub fn load_file(filepath: &str) -> Result<Vec<f64>, std::io::Error> {
         }
         append_samples(&mut decoder, packet, &mut samples);
     }
-    Ok(samples)
+    Ok(SamplesInfo {
+        samples,
+        sample_rate,
+    })
 }
 
 fn get_format(filepath: &str) -> Box<dyn FormatReader> {
@@ -105,7 +122,7 @@ fn get_format(filepath: &str) -> Box<dyn FormatReader> {
 fn append_samples(
     decoder: &mut Box<dyn Decoder>,
     packet: symphonia::core::formats::Packet,
-    samples: &mut Vec<f64>,
+    samples: &mut Vec<Cf64>,
 ) {
     // Decode the packet into audio samples.
     match decoder.decode(&packet) {
@@ -114,7 +131,7 @@ fn append_samples(
             let mut float_buffer: AudioBuffer<f64> = decoded.make_equivalent();
             decoded.convert(&mut float_buffer);
             float_buffer.chan(0).iter().for_each(|&sample| {
-                samples.push(sample);
+                samples.push(sample.into());
             });
         }
         Err(Error::IoError(_)) => {
