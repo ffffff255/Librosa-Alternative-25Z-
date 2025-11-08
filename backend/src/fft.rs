@@ -1,8 +1,6 @@
 use crate::io::SamplesInfo;
 use ndarray::{Array2, ArrayView1, s};
-use rayon::iter::{
-    IndexedParallelIterator, IntoParallelRefMutIterator, ParallelBridge, ParallelIterator,
-};
+use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 use rustfft::{FftPlanner, num_complex::Complex};
 use std::f64::consts::PI;
 type Cf64 = Complex<f64>;
@@ -31,14 +29,11 @@ pub fn create_spectrogram(samples_info: &mut SamplesInfo, window_size: usize, ho
     // Prepare the fft algorithm
     let mut planner: FftPlanner<f64> = FftPlanner::new();
     let fft = planner.plan_fft_forward(window_size);
-    println!(
-        "{}:{}",
-        samples_info.samples.len(),
-        samples_info.sample_rate
-    );
+
     let row_amount = samples_info.samples.len() / hop_size;
-    println!("{row_amount}");
     let mut spectrogram_vector = Array2::<Cf64>::zeros((row_amount, window_size));
+
+    // FIXME I'm pretty sure we can paralelize this but i'm not sure how
     samples_info
         .samples
         .windows(window_size)
@@ -51,6 +46,7 @@ pub fn create_spectrogram(samples_info: &mut SamplesInfo, window_size: usize, ho
             fft.process(buffer.as_slice_mut().unwrap());
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });
+
     spectrogram_vector
         .slice(s![0, 0..20])
         .iter()
