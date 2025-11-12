@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = [
-    "matplotlib>=3.10.7",
-    "maturin>=1.9.6",
-]
+dependencies = ["matplotlib>=3.10.7", "maturin>=1.9.6"]
+# [build-system]
+# requires = ["maturin>=1.1,<2.0"]
+# build-backend = "maturin"

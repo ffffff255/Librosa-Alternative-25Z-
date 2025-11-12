@@ -1,0 +1,5 @@
+{
+	"python.analysis.exclude": [
+		"**/backend" // path to your Rust crate
+	]
+}

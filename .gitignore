@@ -1,5 +1,6 @@
 backend/target
 backend/Cargo.lock
+backend/backend.pyi
 frontend/uv.lock
 frontend/.venv
-backend/backend.pyi
+frontend/*.png
