@@ -31,9 +31,9 @@ fn convert_complex_to_magnitude(buffer: &mut [Cf64]) {
 /// Creates a spectrogram for a given sample buffer
 /// # Arguments
 ///
-/// * `samples_info` - Sample buffer and sample rate
-/// * `window_size` - Determines the window size for fft, typically 512 or 1024
-/// * `hop_size` - Determines the window size for fft, typically half or 1/4 of window size
+/// + `samples_info` - Sample buffer and sample rate
+/// + `window_size` - Determines the window size for fft, typically 512 or 1024
+/// + `hop_size` - Determines the window size for fft, typically half or 1/4 of window size
 pub fn create_spectrogram(
     samples_info: &mut SamplesInfo,
     window_size: usize,

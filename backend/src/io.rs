@@ -31,7 +31,7 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
     let sample_rate = track.codec_params.sample_rate.map_or_else(
         || {
             Err(std::io::Error::new(
-                std::io::ErrorKind::Interrupted,
+                std::io::ErrorKind::Other,
                 "File does not have a specified sample rate, cannot proceed",
             ))
         },
