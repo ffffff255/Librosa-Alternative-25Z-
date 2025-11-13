@@ -10,5 +10,5 @@ build-whole:
 test:
     cargo test --manifest-path backend/Cargo.toml
 clean:
-    rm -rf ../backend/target
-    rm -rf .venv
+    rm -rf backend/target
+    rm -rf frontend/.venv
