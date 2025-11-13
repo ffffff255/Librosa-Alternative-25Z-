@@ -6,7 +6,6 @@ build-backend:
 [working-directory: 'frontend']
 build-whole:
     just build-backend
-    pwd
     uv build
 test:
     cargo test --manifest-path backend/Cargo.toml
