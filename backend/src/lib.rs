@@ -21,6 +21,7 @@ pub mod backend {
         pub re: f64,
         pub im: f64,
     }
+    #[allow(clippy::from_over_into)]
     impl Into<Complex<f64>> for LocalComplex {
         fn into(self) -> Complex<f64> {
             Complex {
@@ -52,7 +53,7 @@ pub mod backend {
             samples,
             sample_rate,
         } = load_file(&path)?;
-        return Ok((samples.iter().map(|v| v.into()).collect(), sample_rate));
+        Ok((samples.iter().map(|v| v.into()).collect(), sample_rate))
     }
     #[gen_stub_pyfunction]
     #[pyfunction(name = "create_spectrogram")]

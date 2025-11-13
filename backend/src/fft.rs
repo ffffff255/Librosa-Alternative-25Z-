@@ -13,7 +13,7 @@ type Cf64 = Complex<f64>;
 fn apply_hann_window(buffer: &mut [Cf64], window_size: &f64) {
     buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
         let hanning_val = (idx as f64 * PI / window_size).sin().powf(2.0);
-        *v = *v * hanning_val;
+        *v *= hanning_val;
     });
 }
 

@@ -30,12 +30,11 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
     let dec_opts: DecoderOptions = Default::default();
     let sample_rate = track.codec_params.sample_rate.map_or_else(
         || {
-            Err(std::io::Error::new(
-                std::io::ErrorKind::Other,
+            Err(std::io::Error::other(
                 "File does not have a specified sample rate, cannot proceed",
             ))
         },
-        |sr| Ok(sr),
+        Ok,
     )?;
 
     // Create a decoder for the track.
@@ -67,10 +66,10 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
             }
             Err(err) => {
                 // A unrecoverable error occured, halt decoding.
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    format!("Unrecoverable error: {}", err),
-                ));
+                return Err(std::io::Error::other(format!(
+                    "Unrecoverable error: {}",
+                    err
+                )));
             }
         };
 
@@ -96,7 +95,7 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
 
 fn get_format(filepath: &str) -> Box<dyn FormatReader> {
     // Open the media source.
-    let src = std::fs::File::open(&filepath).expect("failed to open media");
+    let src = std::fs::File::open(filepath).expect("failed to open media");
 
     // Create the media source stream.
     let mss = MediaSourceStream::new(Box::new(src), Default::default());
@@ -136,11 +135,9 @@ fn append_samples(
         }
         Err(Error::IoError(_)) => {
             // The packet failed to decode due to an IO error, skip the packet.
-            return;
         }
         Err(Error::DecodeError(_)) => {
             // The packet failed to decode due to invalid data, skip the packet.
-            return;
         }
         Err(err) => {
             // An unrecoverable error occured, halt decoding.
@@ -148,6 +145,7 @@ fn append_samples(
         }
     }
 }
+#[allow(clippy::borrowed_box)]
 fn find_first_track(format: &Box<dyn FormatReader>) -> Option<&symphonia::core::formats::Track> {
     format
         .tracks()
