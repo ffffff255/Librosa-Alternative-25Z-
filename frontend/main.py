@@ -23,8 +23,8 @@ def visualize():
 
 
 def main():
-    # visualize()
-    print("Hello from python")
+    visualize()
+    # print("Hello from python")
 
 
 if __name__ == "__main__":

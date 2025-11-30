@@ -4,3 +4,5 @@ backend/backend.pyi
 frontend/uv.lock
 frontend/.venv
 frontend/*.png
+frontend/docs/_build
+frontend/__pycache__/
