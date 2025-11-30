@@ -28,17 +28,34 @@ just build-whole
 Plik .whl znajduje się w frontend/dist 
 
 ## Generowanie dokumentacji
-W przypadku windowsa należy python3 zamienić na python
-### Rust
+### Linux
+#### Rust
 ```shell
 cd backend
 RUSTDOCFLAGS="--crate-type rlib" cargo doc
-python3 -m http.server -d target/doc/backend```
-### Python
+python3 -m http.server -d target/doc/backend
+```
+#### Python
 ```shell
 cd frontend
 uv sync
 source .venv/bin/activate # Można pominąć jeśli znajdujemy się już w środowisku wirtualnym
 cd docs
 make html
-python3 -m http.server -d _build/html 8000```
+python3 -m http.server -d _build/html 8000
+```
+### Windows
+#### Rust
+```shell
+cd backend
+cargo doc --no-deps
+python -m http.server -d target\doc\backend
+```
+#### Python
+```shell
+cd frontend
+cd docs
+make html
+python -m http.server -d _build\html 8000
+```
+Uzyskaną dokumentację można przeglądać poprzez połączenie się z `localhost:8000` w przeglądarce.
