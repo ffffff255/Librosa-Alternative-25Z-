@@ -6,3 +6,4 @@ frontend/.venv
 frontend/*.png
 frontend/docs/_build
 frontend/__pycache__/
+frontend/frontend.egg-info

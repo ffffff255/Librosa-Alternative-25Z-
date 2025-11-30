@@ -9,7 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 rayon = { version = "1.11.0" }
-symphonia = { version = "0.5.5" }
+symphonia = { version = "0.5.5", features = ['all'] }
 rustfft = { version = "6.4.1" }
 itertools = { version = "0.14.0" }
 # Slightly outdated version to maintain compatibility with numpy
