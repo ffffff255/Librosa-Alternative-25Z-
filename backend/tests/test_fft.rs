@@ -22,7 +22,7 @@ fn test_fft_result() {
 #[test]
 fn test_fft_with_file() {
     // The file is a 440hz tone, so the most energy should be around there
-    let mut samples_info = load_file("/home/sikora/Downloads/440hz.wav").unwrap();
+    let mut samples_info = load_file("backend/440hz.wav").unwrap();
     let result = create_spectrogram(&mut samples_info, 1024, 512);
     // Ignore the last one since it isnt exactly a valid fragment
     result
