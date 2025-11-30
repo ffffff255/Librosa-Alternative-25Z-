@@ -1,5 +1,6 @@
 # Instrukcja kompilacji
-Wszystkie instrukcje zakładają zaczęcie w folderze, w którym znajduje się plik README.
+Wszystkie instrukcje zakładają rozpoczęcie w folderze, w którym znajduje się plik README.  
+W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy brak uprawnień do wykonania skryptu w PowerShell.
 ## Wymagane oprogramowanie
 + Do kompilacji wymagane są: `uv`,`cargo` i `just`
 + `uv` i `just` można pobrać za pomocą `cargo`:
@@ -8,10 +9,19 @@ Wszystkie instrukcje zakładają zaczęcie w folderze, w którym znajduje się p
 
 
 ## Kompilacja biblioteki do .whl:
+### Linux
 ```bash
 cd frontend
 uv sync
 source .venv/bin/activate
+cd ..
+just build-whole
+```
+### Windows
+```bash
+cd frontend
+uv sync
+.venv\Scripts\activate
 cd ..
 just build-whole
 ```

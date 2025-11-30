@@ -1,3 +1,4 @@
+set windows-shell := ["cmd.exe", "/c"]
 [working-directory: 'frontend']
 build-backend:
     uv sync
