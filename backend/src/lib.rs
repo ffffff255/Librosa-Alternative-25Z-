@@ -21,6 +21,7 @@ pub mod backend {
         pub re: f64,
         pub im: f64,
     }
+    // Doing it the other way would create conflicting implementations
     #[allow(clippy::from_over_into)]
     impl Into<Complex<f64>> for LocalComplex {
         fn into(self) -> Complex<f64> {

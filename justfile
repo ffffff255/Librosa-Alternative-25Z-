@@ -7,7 +7,7 @@ build-backend:
 build-whole:
     just build-backend
     uv build
-test:
+test-backend:
     cargo test --manifest-path backend/Cargo.toml
 clean:
     rm -rf backend/target
