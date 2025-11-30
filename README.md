@@ -7,6 +7,10 @@
 
 Kompilacja biblioteki do .whl:
 ```bash
+cd frontend
+uv sync
+source .venv/bin/activate
+cd ..
 just build-whole
 ```
 Plik .whl znajduje się w frontend/dist 
