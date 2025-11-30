@@ -18,6 +18,7 @@ just build-whole
 Plik .whl znajduje się w frontend/dist 
 
 ## Generowanie dokumentacji
+W przypadku windowsa należy python3 zamienić na python
 ### Rust
 ```shell
 cd backend
