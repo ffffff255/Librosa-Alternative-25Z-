@@ -1,4 +1,5 @@
 # Instrukcja kompilacji
+Wszystkie instrukcje zakładają zaczęcie w folderze, w którym znajduje się plik README.
 ## Wymagane oprogramowanie
 + Do kompilacji wymagane są: `uv`,`cargo` i `just`
 + `uv` i `just` można pobrać za pomocą `cargo`:
@@ -23,3 +24,10 @@ cd backend
 RUSTDOCFLAGS="--crate-type rlib" cargo doc
 python3 -m http.server -d target/doc/backend```
 ### Python
+```shell
+cd frontend
+uv sync
+source .venv/bin/activate # Można pominąć jeśli znajdujemy się już w środowisku wirtualnym
+cd docs
+make html
+python3 -m http.server -d _build/html 8000```
