@@ -11,7 +11,7 @@ W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy bra
 
 ## Kompilacja biblioteki do .whl:
 ### Linux
-```bash
+```shell
 cd frontend
 uv sync --inexact
 source .venv/bin/activate
@@ -22,7 +22,7 @@ Plik .whl znajduje się w `frontend/dist`.
 
 ---
 ### Windows
-```bash
+```console
 cd frontend
 uv sync --inexact
 .venv\Scripts\activate
@@ -45,7 +45,7 @@ Dokumentację można przeglądać pod adresem http://localhost:8000/backend.
 ```shell
 cd frontend
 uv sync --inexact
-source .venv/bin/activate # Można pominąć jeśli znajdujemy się już w środowisku wirtualnym
+source .venv/bin/activate # Można pominąć jeśli już jesteśmy w środowisku wirtualnym
 cd docs
 make html
 python3 -m http.server -d _build/html 8000
@@ -55,17 +55,20 @@ Dokumentację można przeglądać pod adresem http://localhost:8000/.
 ---
 ### Windows
 #### Rust
-```shell
+```console
 cd backend
 cargo doc --no-deps
 python -m http.server -d target\doc
 ```
 Dokumentację można przeglądać pod adresem http://localhost:8000/backend.
 #### Python
-```shell
+```console
 cd frontend
 uv sync --inexact
-.venv\Scripts\activate # Można pominąć jeśli znajdujemy się już w środowisku wirtualnym
+
+:: Poniższą linijkę można pominąć jeśli już jesteśmy w środowisku wirtualnym
+.venv\Scripts\activate
+
 cd docs
 make html
 python -m http.server -d _build\html 8000
