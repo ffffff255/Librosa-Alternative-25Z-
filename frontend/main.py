@@ -4,8 +4,8 @@ import numpy as np
 import sys
 
 
-# Incredibly basic visualization
 def visualize():
+    """Incredibly basic visualization"""
     filename = sys.argv[1]
     samples, sample_rate = backend.load_file(filename)
     spec = backend.create_spectrogram(samples, sample_rate, 2048, 1024).T[:][
@@ -31,6 +31,7 @@ def visualize():
 
 
 def main():
+    """Command line arguments: main.py [audio file path]"""
     visualize()
 
 
