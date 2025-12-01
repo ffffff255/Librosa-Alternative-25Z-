@@ -34,7 +34,7 @@ Dokumentację powinno się generować po zbudowaniu aplikacji komendą `just bui
 ```shell
 cd backend
 RUSTDOCFLAGS="--crate-type rlib" cargo doc
-python3 -m http.server -d target/doc/backend
+python3 -m http.server -d target/doc
 ```
 #### Python
 ```shell
@@ -50,7 +50,7 @@ python3 -m http.server -d _build/html 8000
 ```shell
 cd backend
 cargo doc --no-deps
-python -m http.server -d target\doc\backend
+python -m http.server -d target\doc
 ```
 #### Python
 ```shell
@@ -66,7 +66,7 @@ Uzyskaną dokumentację można przeglądać poprzez połączenie się z `localho
 just test-backend
 ```
 ### Frontend
-+ Ze względu na to, że testu do frontendu są tylko przykładowe, nie wymagają one kompilacji backendu. Zmieni się to, kiedy testy będą rzeczywiście testować funkcjonalność biblioteki.
++ Ze względu na to, że testy do frontendu są tylko przykładowe, nie wymagają one kompilacji backendu. Zmieni się to, kiedy testy będą rzeczywiście testować funkcjonalność biblioteki.
 + Komenda działa przy założeniu że jesteśmy w środowisku wirtualnym
 ```shell
 just test-frontend
