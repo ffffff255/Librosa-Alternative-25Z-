@@ -1,0 +1,7 @@
+Visualitation module
+====================
+
+.. automodule:: visualization
+   :members:
+   :undoc-members:
+   :show-inheritance:
