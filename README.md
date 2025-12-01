@@ -36,6 +36,7 @@ cd backend
 RUSTDOCFLAGS="--crate-type rlib" cargo doc
 python3 -m http.server -d target/doc
 ```
+Dokumentację można przeglądać pod adresem http://localhost:8000/backend
 #### Python
 ```shell
 cd frontend
@@ -52,6 +53,7 @@ cd backend
 cargo doc --no-deps
 python -m http.server -d target\doc
 ```
+Dokumentację można przeglądać pod adresem http://localhost:8000/backend
 #### Python
 ```shell
 cd frontend
