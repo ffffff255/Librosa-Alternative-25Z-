@@ -12,7 +12,7 @@ def visualize():
         0:1024
     ]
     S_db = 20 * np.log10(spec + 1e-10)
-    fig, axs = plt.subplots(2,1,figsize=(10, 4),layout='constrained')
+    fig, axs = plt.subplots(2, 1, figsize=(10, 4), layout="constrained")
     axs[0].imshow(spec)
 
     im = axs[1].imshow(S_db, origin="lower", aspect="auto", cmap="inferno")

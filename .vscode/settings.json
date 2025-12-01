@@ -1,5 +1,8 @@
 {
 	"python.analysis.exclude": [
 		"**/backend" // path to your Rust crate
-	]
+	],
+	"python.testing.pytestArgs": ["frontend"],
+	"python.testing.unittestEnabled": false,
+	"python.testing.pytestEnabled": true
 }

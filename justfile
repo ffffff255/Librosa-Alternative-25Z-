@@ -10,6 +10,8 @@ build-whole:
     uv build
 test-backend:
     cargo test --manifest-path backend/Cargo.toml
+test-frontend:
+    PYTHONPATH="$PWD:$PYTHONPATH" pytest
 clean:
     rm -rf backend/target
     rm -rf frontend/.venv
