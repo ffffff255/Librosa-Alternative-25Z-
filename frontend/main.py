@@ -12,20 +12,19 @@ def visualize():
         0:1024
     ]
     S_db = 20 * np.log10(spec + 1e-10)
-    fig, axs = plt.subplots(2, 1, figsize=(10, 4), layout="constrained")
-    axs[0].imshow(spec)
-
-    im = axs[1].imshow(S_db, origin="lower", aspect="auto", cmap="inferno")
+    fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
+    time_s = spec.shape[1]/sample_rate*1024
+    max_f = sample_rate/2
+    im = ax.imshow(S_db, origin="lower", aspect="auto", cmap="inferno", extent=[0, time_s, 0, max_f])
     fig.colorbar(im, label="Amplitude [dB]")
-    axs[1].set_xlabel("Time")
-    axs[1].set_ylabel("Frequency bin")
+    ax.set_xlabel("Time [s]")
+    ax.set_ylabel("Frequency [Hz]")
     plt.show()
     fig.savefig("spectrogram.png")
-
+    print(time_s)
 
 def main():
     visualize()
-    # print("Hello from python")
 
 
 if __name__ == "__main__":
