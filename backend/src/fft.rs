@@ -59,15 +59,6 @@ pub fn create_spectrogram(
             fft.process(buffer.as_slice_mut().unwrap());
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });
-    // TODO This is a  debug print to be removed later
-    // spectrogram_vector
-    //     .slice(s![0, 0..20])
-    //     .iter()
-    //     .enumerate()
-    //     .for_each(|(idx, &f)| {
-    //         let freq = idx as u32 * samples_info.sample_rate / window_size as u32;
-    //         println!("Freq: {}, Val: {}", freq, f.re);
-    //     });
 
     spectrogram_vector.mapv(|v| v.re)
 }

@@ -39,6 +39,6 @@ fn test_fft_with_file() {
             let min_freq_eps = samples_info.sample_rate as usize / 1024;
             let freq = idx * min_freq_eps;
             // println!("Freq: {}, Val: {}", freq, val);
-            assert!((freq as i32 - 440 as i32).abs() < min_freq_eps as i32);
+            assert!((freq as i32 - 440_i32).abs() < min_freq_eps as i32);
         });
 }
