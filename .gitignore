@@ -11,3 +11,4 @@ frontend/tests/__pycache__
 frontend/visualization/__pycache__
 frontend/uv.lock
 backend/uv.lock
+.pytest_cache
