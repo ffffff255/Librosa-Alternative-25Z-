@@ -12,7 +12,7 @@ W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy bra
 ### Linux
 ```bash
 cd frontend
-uv sync
+uv sync --inexact
 source .venv/bin/activate
 cd ..
 just build-whole
@@ -20,7 +20,7 @@ just build-whole
 ### Windows
 ```bash
 cd frontend
-uv sync
+uv sync --inexact
 .venv\Scripts\activate
 cd ..
 just build-whole
@@ -28,6 +28,7 @@ just build-whole
 Plik .whl znajduje się w frontend/dist 
 
 ## Generowanie dokumentacji
+Dokumentację powinno się generować po zbudowaniu aplikacji komendą `just build-whole`
 ### Linux
 #### Rust
 ```shell
@@ -38,7 +39,7 @@ python3 -m http.server -d target/doc/backend
 #### Python
 ```shell
 cd frontend
-uv sync
+uv sync --inexact
 source .venv/bin/activate # Można pominąć jeśli znajdujemy się już w środowisku wirtualnym
 cd docs
 make html
@@ -59,3 +60,14 @@ make html
 python -m http.server -d _build\html 8000
 ```
 Uzyskaną dokumentację można przeglądać poprzez połączenie się z `localhost:8000` w przeglądarce.
+## Testowanie aplikacji
+### Backend
+```shell
+just test-backend
+```
+### Frontend
++ Ze względu na to, że testu do frontendu są tylko przykładowe, nie wymagają one kompilacji backendu. Zmieni się to, kiedy testy będą rzeczywiście testować funkcjonalność biblioteki.
++ Komenda działa przy założeniu że jesteśmy w środowisku wirtualnym
+```shell
+just test-frontend
+```
