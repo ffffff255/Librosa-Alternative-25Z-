@@ -62,15 +62,22 @@ pub fn create_spectrogram(
 
     spectrogram_vector.mapv(|v| v.re)
 }
-
+/// Creates a chromagram for a given spectrogram
+/// # Arguments
+///
+/// + `s` - the spectrogram
+/// + `n_chroma` - number of chroma bins
+/// + `window_size` - window size used for the spectrogram
+/// + `sr` - sample rate
+/// + `base_c` - flag indicating wether the scales starts at A or C
 pub fn create_chromagram_from_fft(
     s: &mut Array2<f64>,
     n_chroma: usize,
-    n_fft: usize,
+    window_size: usize,
     sr: usize,
     base_c: bool,
 ) -> Array2<f64> {
-    let chroma_fb = create_chroma_filter(n_chroma, n_fft, sr, base_c);
+    let chroma_fb = create_chroma_filter(n_chroma, window_size, sr, base_c);
     // We clone here to not break the spectrogram on the client side
     let s_clone = s.clone().mapv_into(|x| x * x);
 
@@ -81,15 +88,53 @@ pub fn create_chromagram_from_fft(
 use ndarray::Array1;
 use ndarray::prelude::*;
 
-pub fn create_chroma_filter(n_chroma: usize, n_fft: usize, sr: usize, base_c: bool) -> Array2<f64> {
+/// Creates the filterbank for a spectrogram with given parameters
+/// # Arguments
+///
+/// + `n_chroma` - number of chroma bins
+/// + `window_size` - window size used for the spectrogram
+/// + `sr` - sample rate
+/// + `base_c` - flag indicating wether the scales starts at A or C
+pub fn create_chroma_filter(
+    n_chroma: usize,
+    window_size: usize,
+    sr: usize,
+    base_c: bool,
+) -> Array2<f64> {
     // TODO clean this up a bit
-    let n_freqs = 1 + n_fft / 2;
+    let n_freqs = 1 + window_size / 2;
     let freqs = Array1::linspace(0.0, sr as f64 / 2.0, n_freqs);
 
     //  Map frequencies to octaves, but handle the 0Hz (DC) case
     let frqbins = hz_to_octs(&freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
 
-    // 2. Calculate distances in octave space
+    // Calculate distances in octave space
+    let d = calculate_octave_space_distance(n_chroma, n_freqs, &frqbins);
+
+    // Apply Gaussian weights
+    // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
+    // to keep the filter response consistent across the spectrum.
+    let sigma = 0.1 * n_chroma as f64;
+    let mut wts = d.mapv(|x| (-0.5 * (1.1 * x / sigma).powi(2)).exp());
+
+    apply_octave_weighing(n_chroma, frqbins, n_chroma as f64, &mut wts);
+
+    apply_l2_normalization(&mut wts);
+
+    if base_c {
+        // Shift from A (default) to C
+        let shift = 3 * (n_chroma as isize / 12);
+        roll_rows_inplace(&mut wts, shift);
+    }
+
+    wts
+}
+
+fn calculate_octave_space_distance(
+    n_chroma: usize,
+    n_freqs: usize,
+    frqbins: &ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 1]>, f64>,
+) -> ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64> {
     let chroma_range = Array1::from_iter((0..n_chroma).map(|x| x as f64));
     let mut d = Array2::<f64>::zeros((n_chroma, n_freqs));
 
@@ -103,17 +148,31 @@ pub fn create_chroma_filter(n_chroma: usize, n_fft: usize, sr: usize, base_c: bo
             (f - target_bin + n_chroma2).rem_euclid(n_chroma_f) - n_chroma2
         }));
     }
+    d
+}
 
-    // 3. Apply Gaussian weights
-    // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
-    // to keep the filter response consistent across the spectrum.
-    let sigma = 0.1 * n_chroma_f;
-    let mut wts = d.mapv(|x| (-0.5 * (x / sigma).powi(2)).exp());
+fn apply_l2_normalization(wts: &mut ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64>) {
+    // L2 Normalization
+    // This prevents the edge bins from being artificially boosted.
+    for mut row in wts.axis_iter_mut(Axis(0)) {
+        let l2_norm = row.fold(0.0, |acc, &x| acc + x.powi(2)).sqrt();
+        if l2_norm > 1e-10 {
+            row.mapv_inplace(|x| x / l2_norm);
+        }
+    }
+}
 
-    // 4. Apply Octave Weighting (Slaney-style)
+fn apply_octave_weighing(
+    n_chroma: usize,
+    frqbins: ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 1]>, f64>,
+    n_chroma_f: f64,
+    wts: &mut ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64>,
+) {
+    // Apply Octave Weighting (Slaney-style)
     // This emphasizes the mid-range (where musical notes actually live)
     let ctroct = hz_to_octs(&mut array![440.0], 0.0, n_chroma)[0];
-    let octwidth = 2.0; // Narrower width focuses on musical frequencies
+    let octwidth = 2.0;
+    // Narrower width focuses on musical frequencies
 
     for (j, &f_oct) in frqbins.iter().enumerate() {
         let oct = f_oct / n_chroma_f;
@@ -122,23 +181,6 @@ pub fn create_chroma_filter(n_chroma: usize, n_fft: usize, sr: usize, base_c: bo
             wts[[i, j]] *= w;
         }
     }
-
-    // 5. L2 Normalization
-    // This prevents the edge bins from being artificially boosted.
-    for mut row in wts.axis_iter_mut(Axis(0)) {
-        let l2_norm = row.fold(0.0, |acc, &x| acc + x.powi(2)).sqrt();
-        if l2_norm > 1e-10 {
-            row.mapv_inplace(|x| x / l2_norm);
-        }
-    }
-
-    if base_c {
-        // Shift from A (default) to C
-        let shift = 3 * (n_chroma as isize / 12);
-        roll_rows_inplace(&mut wts, shift);
-    }
-
-    wts
 }
 
 fn roll_rows_inplace(arr: &mut Array2<f64>, shift: isize) {
