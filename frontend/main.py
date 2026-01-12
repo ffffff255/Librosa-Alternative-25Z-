@@ -35,7 +35,7 @@ def visualize_chroma():
     """Incredibly basic chromagram visualization"""
     filename = sys.argv[1]
     samples, sample_rate = backend.load_file(filename)
-    nfft = 2046
+    nfft = 2048
     spec = backend.create_spectrogram(samples, sample_rate, nfft, nfft // 2).T[
         :
     ][: (nfft // 2) + 1]
