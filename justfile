@@ -13,6 +13,18 @@ test-backend:
 [working-directory: 'frontend']
 test-frontend:
     pytest
+test-all:
+    just test-backend
+    just test-frontend
 clean:
     rm -rf backend/target
     rm -rf frontend/.venv
+clean-caches:
+    rm -rf frontend/__pycache__
+    rm -rf frontend/tests/__pycache__
+    rm -rf frontend/visualization/__pycache__
+    rm -rf frontend/.pytest_cache
+    rm -rf frontend/frontend.egg-info
+clean-all:
+    just clean
+    just clean-caches
