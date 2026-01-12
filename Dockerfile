@@ -1,5 +1,7 @@
-FROM rust:latest
-RUN curl --proto '=https' --tlsv1.2 -LsSf https://github.com/astral-sh/uv/releases/download/0.9.13/uv-installer.sh | sh
-RUN cargo install just
+FROM rust:1.92.0-trixie
+RUN cargo install just uv
 COPY . /librosa
-CMD /bin/bash
+WORKDIR "/librosa"
+RUN just build-whole
+RUN just test-all
+CMD ["/bin/bash"]

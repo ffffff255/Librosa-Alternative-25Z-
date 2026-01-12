@@ -12,7 +12,7 @@ test-backend:
     cargo test --manifest-path backend/Cargo.toml
 [working-directory: 'frontend']
 test-frontend:
-    pytest
+    uv run pytest
 test-all:
     just test-backend
     just test-frontend
