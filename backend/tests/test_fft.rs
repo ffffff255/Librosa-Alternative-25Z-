@@ -71,17 +71,20 @@ fn chroma_detects_a260_base_c() {
     let max_bin = max_bin_of_wave("../testfiles/260hz.wav", true);
     assert_eq!(max_bin, C_NOTE);
 }
+
+/// Utility function do make a non-full chromagram and get it's max bin
+/// It only makes sense for single frequency files since that note should be dominant
 fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     use ndarray::Axis;
     let mut samples_info = load_file(filename).unwrap();
     let n_chroma = 12;
-    let n_fft = 4096 * 4;
+    let n_fft = 4096;
     let hop_size = n_fft / 2;
     let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
         .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
-
+    spectra.mapv(|x| x * x);
     // Chroma filter
     let wts = create_chroma_filter(n_chroma, n_fft, samples_info.sample_rate as usize, base_c);
 
@@ -89,7 +92,7 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     let chroma = wts.dot(&spectra);
 
     // Average over time
-    let mut chroma_mean = chroma.mean_axis(Axis(1)).unwrap();
+    let chroma_mean = chroma.mean_axis(Axis(1)).unwrap();
 
     // Find peak
     let (max_bin, _) = chroma_mean
@@ -97,6 +100,5 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
         .filter(|(_, v)| v.is_finite()) // skip NaNs
         .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
         .expect("No valid values in chroma_mean");
-    println!("{:?}, bin: {}", chroma_mean, max_bin);
     max_bin
 }

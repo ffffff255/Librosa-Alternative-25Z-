@@ -71,83 +71,73 @@ pub fn create_chromagram_from_fft(
     base_c: bool,
 ) -> Array2<f64> {
     let chroma_fb = create_chroma_filter(n_chroma, n_fft, sr, base_c);
+    // We clone here to not break the spectrogram on the client side
+    let s_clone = s.clone().mapv_into(|x| x * x);
+
     // Apply chroma: (chroma, freq) @ (freq, time)
-    chroma_fb.dot(s)
+    chroma_fb.dot(&s_clone)
 }
 
 use ndarray::Array1;
 use ndarray::prelude::*;
 
-fn create_binwidthbins(frqbins: &Array1<f64>) -> Array1<f64> {
-    // binwidthbins
-    let mut binwidthbins = &frqbins.slice(s![1..]) - &frqbins.slice(s![..-1]);
-    binwidthbins.mapv_inplace(|x| if x.is_finite() && x > 1.0 { x } else { 1.0 });
-
-    ndarray::concatenate(Axis(0), &[binwidthbins.view(), array![1.0].view()]).unwrap()
-}
-
 pub fn create_chroma_filter(n_chroma: usize, n_fft: usize, sr: usize, base_c: bool) -> Array2<f64> {
-    // TODO enable changing the base note for octave (as in make base_c do something)
-    // frequencies = fft bin center frequencies
-    let mut freqs: Array1<f64> = Array1::linspace(0.0, sr as f64 / 2.0, 1 + n_fft / 2);
+    // TODO clean this up a bit
+    let n_freqs = 1 + n_fft / 2;
+    let freqs = Array1::linspace(0.0, sr as f64 / 2.0, n_freqs);
 
-    let mut frqbins = hz_to_octs(&mut freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
+    //  Map frequencies to octaves, but handle the 0Hz (DC) case
+    let frqbins = hz_to_octs(&freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
 
-    // For now we don't prepend the fake bin, it seems to work better this way
-    // // prepend "fake" 0-Hz bin
-    let first = frqbins[0] - 1.5 * n_chroma as f64;
-    frqbins = ndarray::concatenate(Axis(0), &[array![first].view(), frqbins.view()]).unwrap();
-
-    let binwidthbins = create_binwidthbins(&frqbins);
-
-    // D = subtract.outer(frqbins, arange(n_chroma)).T
+    // 2. Calculate distances in octave space
     let chroma_range = Array1::from_iter((0..n_chroma).map(|x| x as f64));
+    let mut d = Array2::<f64>::zeros((n_chroma, n_freqs));
 
-    let mut d = Array2::<f64>::zeros((n_chroma, frqbins.len()));
-    for (i, c) in chroma_range.iter().enumerate() {
-        d.row_mut(i).assign(&(&frqbins - *c));
-    }
-
-    let n_chroma2 = (n_chroma as f64 / 2.0).round();
-    d.mapv_inplace(|x| {
-        ((x + n_chroma2 + 10.0 * n_chroma as f64).rem_euclid(n_chroma as f64)) - n_chroma2
-    });
-
-    // Gaussian bumps
-    let mut wts = Array2::<f64>::zeros(d.raw_dim());
+    let n_chroma_f = n_chroma as f64;
+    let n_chroma2 = n_chroma_f / 2.0;
 
     for i in 0..n_chroma {
-        let row = d.row(i);
-        let bw = binwidthbins[i].max(1e-12); // never zero
-        wts.row_mut(i)
-            .assign(&row.mapv(|x| (-0.5 * (2.0 * x / bw).powi(2)).exp()));
+        let target_bin = chroma_range[i];
+        d.row_mut(i).assign(&frqbins.mapv(|f| {
+            // Circular distance calculation
+            (f - target_bin + n_chroma2).rem_euclid(n_chroma_f) - n_chroma2
+        }));
     }
+
+    // 3. Apply Gaussian weights
+    // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
+    // to keep the filter response consistent across the spectrum.
+    let sigma = 0.1 * n_chroma_f;
+    let mut wts = d.mapv(|x| (-0.5 * (x / sigma).powi(2)).exp());
+
+    // 4. Apply Octave Weighting (Slaney-style)
+    // This emphasizes the mid-range (where musical notes actually live)
     let ctroct = hz_to_octs(&mut array![440.0], 0.0, n_chroma)[0];
-    let octwidth = 4.0; // librosa default
+    let octwidth = 2.0; // Narrower width focuses on musical frequencies
 
-    for (j, frq) in frqbins.iter().enumerate() {
-        let oct = frq / n_chroma as f64;
+    for (j, &f_oct) in frqbins.iter().enumerate() {
+        let oct = f_oct / n_chroma_f;
         let w = (-0.5 * ((oct - ctroct) / octwidth).powi(2)).exp();
-        wts.column_mut(j).mapv_inplace(|x| x * w);
-    }
-    // remove aliasing columns (equivalent to [:, :1 + n_fft//2])
-    wts = wts.slice(s![.., ..1 + n_fft / 2]).to_owned();
-
-    // normalize columns (axis=0)
-    for mut col in wts.axis_iter_mut(Axis(1)) {
-        let norm = col.fold(0.0, |a: f64, &b| a.max(b));
-        if norm.is_finite() && norm > 0.0 {
-            col.mapv_inplace(|x| x / norm);
-        } else {
-            // fallback: avoid NaN
-            col.fill(0.0);
+        for i in 0..n_chroma {
+            wts[[i, j]] *= w;
         }
     }
+
+    // 5. L2 Normalization
+    // This prevents the edge bins from being artificially boosted.
+    for mut row in wts.axis_iter_mut(Axis(0)) {
+        let l2_norm = row.fold(0.0, |acc, &x| acc + x.powi(2)).sqrt();
+        if l2_norm > 1e-10 {
+            row.mapv_inplace(|x| x / l2_norm);
+        }
+    }
+
     if base_c {
-        // rotate rows so row 0 = C, like librosa's base_c=True
-        let shift = 3 * (n_chroma as isize / 12); // 3 for default 12-chroma, no minus because it's inverted in the roll_rows func
+        // Shift from A (default) to C
+        let shift = 3 * (n_chroma as isize / 12);
         roll_rows_inplace(&mut wts, shift);
     }
+
     wts
 }
 
