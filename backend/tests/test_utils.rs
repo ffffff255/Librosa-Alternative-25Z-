@@ -21,3 +21,9 @@ fn test_hz_to_octave_others() {
             assert!(abs(r - v) <= 0.001);
         });
 }
+#[test]
+fn test_hz_to_octave_0() {
+    let result = hz_to_octs(&mut ndarray::Array1::from_vec(vec![0.0]), 0.0, 12);
+    // Does not return a valid octave
+    assert!(result[0] <= 0.0);
+}

@@ -1,6 +1,12 @@
 use ndarray::Array1;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
+/// Creates a mapping from frequency to octave
+/// # Arguments
+///
+/// + `freqs` - Frequencies to create the mapping for
+/// + `tuning` - Tuning deviation from A440 in fractions of a chroma bin.
+/// + `bins_per_octave` - Number of chroma bins
 pub fn hz_to_octs(
     freqs: &ndarray::Array1<f64>,
     tuning: f64,
