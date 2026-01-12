@@ -13,7 +13,7 @@ symphonia = { version = "0.5.5", features = ['all'] }
 rustfft = { version = "6.4.1" }
 itertools = { version = "0.14.0" }
 # Slightly outdated version to maintain compatibility with numpy
-ndarray = { version = "0.16.1", features = ['rayon'] }
-pyo3 = { version = "0.27.1", features = ['extension-module'] }
-numpy = { version = "0.27.0" }
-pyo3-stub-gen = { version = "0.17.0" }
+ndarray = { version = "0.17.2", features = ['rayon'] }
+pyo3 = { version = "0.27.2", features = ['extension-module'] }
+numpy = { version = "0.27.1" }
+pyo3-stub-gen = { version = "0.17.2" }
