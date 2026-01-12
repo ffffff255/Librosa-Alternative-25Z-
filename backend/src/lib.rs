@@ -4,8 +4,8 @@ pub mod io;
 pub mod utils;
 #[pymodule]
 pub mod backend {
-    use numpy::{Ix2, PyArray};
-    use pyo3::{Py, PyResult, Python, pyclass, pyfunction};
+    use numpy::{Ix2, PyArray, PyArrayMethods};
+    use pyo3::{Bound, Py, PyResult, Python, pyclass, pyfunction};
     use pyo3_stub_gen::{
         define_stub_info_gatherer,
         derive::{gen_stub_pyclass, gen_stub_pyfunction},
@@ -13,7 +13,7 @@ pub mod backend {
     use rustfft::num_complex::Complex;
 
     use crate::{
-        fft::create_spectrogram,
+        fft::{create_chromagram_from_fft, create_spectrogram},
         io::{SamplesInfo, load_file},
     };
     #[gen_stub_pyclass]
@@ -81,6 +81,22 @@ pub mod backend {
         };
         let spec = create_spectrogram(&mut samples_info, window_size, hop_size);
         PyArray::from_owned_array(py, spec).unbind()
+    }
+    #[gen_stub_pyfunction]
+    #[pyfunction(name = "create_chroma_fft")]
+    pub fn create_chromagram_python_wrapper<'py>(
+        py: Python<'py>,
+        s: Bound<'py, PyArray<f64, Ix2>>,
+        n_chroma: usize,
+        n_fft: usize,
+        sr: usize,
+        base_c: bool,
+    ) -> Py<PyArray<f64, Ix2>> {
+        PyArray::from_owned_array(
+            py,
+            create_chromagram_from_fft(&mut s.to_owned_array(), n_chroma, n_fft, sr, base_c),
+        )
+        .unbind()
     }
     define_stub_info_gatherer!(stub_info);
 }

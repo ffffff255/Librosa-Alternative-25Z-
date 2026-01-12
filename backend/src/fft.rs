@@ -12,7 +12,7 @@ type Cf64 = Complex<f64>;
 /// + `window_size` - the window size to use
 fn apply_hann_window(buffer: &mut [Cf64], window_size: &f64) {
     buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
-        let hanning_val = (idx as f64 * PI / window_size).sin().powf(2.0);
+        let hanning_val = (idx as f64 * PI / (window_size - 1.0)).sin().powf(2.0);
         *v *= hanning_val;
     });
 }
@@ -63,30 +63,42 @@ pub fn create_spectrogram(
     spectrogram_vector.mapv(|v| v.re)
 }
 
-use ndarray::Array1;
-use ndarray::prelude::*;
-pub fn create_chroma_filter(
+pub fn create_chromagram_from_fft(
+    s: &mut Array2<f64>,
     n_chroma: usize,
     n_fft: usize,
     sr: usize,
-    _base_c: bool,
+    base_c: bool,
 ) -> Array2<f64> {
+    let chroma_fb = create_chroma_filter(n_chroma, n_fft, sr, base_c);
+    // Apply chroma: (chroma, freq) @ (freq, time)
+    chroma_fb.dot(s)
+}
+
+use ndarray::Array1;
+use ndarray::prelude::*;
+
+fn create_binwidthbins(frqbins: &Array1<f64>) -> Array1<f64> {
+    // binwidthbins
+    let mut binwidthbins = &frqbins.slice(s![1..]) - &frqbins.slice(s![..-1]);
+    binwidthbins.mapv_inplace(|x| if x.is_finite() && x > 1.0 { x } else { 1.0 });
+
+    ndarray::concatenate(Axis(0), &[binwidthbins.view(), array![1.0].view()]).unwrap()
+}
+
+pub fn create_chroma_filter(n_chroma: usize, n_fft: usize, sr: usize, base_c: bool) -> Array2<f64> {
     // TODO enable changing the base note for octave (as in make base_c do something)
     // frequencies = fft bin center frequencies
     let mut freqs: Array1<f64> = Array1::linspace(0.0, sr as f64 / 2.0, 1 + n_fft / 2);
 
     let mut frqbins = hz_to_octs(&mut freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
 
-    // prepend "fake" 0-Hz bin
+    // For now we don't prepend the fake bin, it seems to work better this way
+    // // prepend "fake" 0-Hz bin
     let first = frqbins[0] - 1.5 * n_chroma as f64;
     frqbins = ndarray::concatenate(Axis(0), &[array![first].view(), frqbins.view()]).unwrap();
 
-    // binwidthbins
-    let mut binwidthbins = &frqbins.slice(s![1..]) - &frqbins.slice(s![..-1]);
-    binwidthbins.mapv_inplace(|x| if x.is_finite() && x > 1.0 { x } else { 1.0 });
-
-    binwidthbins =
-        ndarray::concatenate(Axis(0), &[binwidthbins.view(), array![1.0].view()]).unwrap();
+    let binwidthbins = create_binwidthbins(&frqbins);
 
     // D = subtract.outer(frqbins, arange(n_chroma)).T
     let chroma_range = Array1::from_iter((0..n_chroma).map(|x| x as f64));
@@ -97,9 +109,9 @@ pub fn create_chroma_filter(
     }
 
     let n_chroma2 = (n_chroma as f64 / 2.0).round();
-
-    // D = remainder(D + n_chroma2 + 10*n_chroma, n_chroma) - n_chroma2
-    d.mapv_inplace(|x| ((x + n_chroma2 + 10.0 * n_chroma as f64) % n_chroma as f64) - n_chroma2);
+    d.mapv_inplace(|x| {
+        ((x + n_chroma2 + 10.0 * n_chroma as f64).rem_euclid(n_chroma as f64)) - n_chroma2
+    });
 
     // Gaussian bumps
     let mut wts = Array2::<f64>::zeros(d.raw_dim());
@@ -110,10 +122,20 @@ pub fn create_chroma_filter(
         wts.row_mut(i)
             .assign(&row.mapv(|x| (-0.5 * (2.0 * x / bw).powi(2)).exp()));
     }
+    let ctroct = hz_to_octs(&mut array![440.0], 0.0, n_chroma)[0];
+    let octwidth = 4.0; // librosa default
+
+    for (j, frq) in frqbins.iter().enumerate() {
+        let oct = frq / n_chroma as f64;
+        let w = (-0.5 * ((oct - ctroct) / octwidth).powi(2)).exp();
+        wts.column_mut(j).mapv_inplace(|x| x * w);
+    }
+    // remove aliasing columns (equivalent to [:, :1 + n_fft//2])
+    wts = wts.slice(s![.., ..1 + n_fft / 2]).to_owned();
 
     // normalize columns (axis=0)
     for mut col in wts.axis_iter_mut(Axis(1)) {
-        let norm = col.mapv(|x| x.abs()).sum();
+        let norm = col.fold(0.0, |a: f64, &b| a.max(b));
         if norm.is_finite() && norm > 0.0 {
             col.mapv_inplace(|x| x / norm);
         } else {
@@ -121,7 +143,42 @@ pub fn create_chroma_filter(
             col.fill(0.0);
         }
     }
+    if base_c {
+        // rotate rows so row 0 = C, like librosa's base_c=True
+        let shift = 3 * (n_chroma as isize / 12); // 3 for default 12-chroma, no minus because it's inverted in the roll_rows func
+        roll_rows_inplace(&mut wts, shift);
+    }
+    wts
+}
 
-    // remove aliasing columns (equivalent to [:, :1 + n_fft//2])
-    wts.slice(s![.., ..1 + n_fft / 2]).to_owned()
+fn roll_rows_inplace(arr: &mut Array2<f64>, shift: isize) {
+    let n_rows = arr.nrows() as isize;
+    if n_rows == 0 {
+        return;
+    }
+
+    // normalize shift to 0..n_rows-1
+    let k = ((shift % n_rows) + n_rows) % n_rows;
+
+    if k == 0 {
+        return;
+    }
+
+    // helper to reverse rows in range [start..end)
+    fn reverse_rows(arr: &mut Array2<f64>, start: usize, end: usize) {
+        let mut i = start;
+        let mut j = end - 1;
+        while i < j {
+            let temp = arr.row(i).to_owned();
+            let row_j = arr.row(j).to_owned();
+            arr.row_mut(i).assign(&row_j);
+            arr.row_mut(j).assign(&temp);
+            i += 1;
+            j -= 1;
+        }
+    }
+
+    reverse_rows(arr, 0, k as usize);
+    reverse_rows(arr, k as usize, n_rows as usize);
+    reverse_rows(arr, 0, n_rows as usize);
 }

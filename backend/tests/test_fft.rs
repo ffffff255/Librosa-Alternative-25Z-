@@ -5,6 +5,10 @@ use backend::{
 use ndarray::{Axis, s};
 use rustfft::num_complex::Complex;
 
+// Note bins in base C
+const C_NOTE: usize = 0;
+const A_NOTE: usize = 9;
+
 #[test]
 fn test_fft_result() {
     let mut samples_info = SamplesInfo {
@@ -22,8 +26,10 @@ fn test_fft_result() {
 #[test]
 fn test_fft_with_file() {
     // The file is a 440hz tone, so the most energy should be around there
+    let window_size = 16384;
+    let hopsize = window_size / 2;
     let mut samples_info = load_file("../testfiles/440hz.wav").unwrap();
-    let result = create_spectrogram(&mut samples_info, 1024, 512);
+    let result = create_spectrogram(&mut samples_info, window_size, hopsize);
     // Ignore the last one since it isnt exactly a valid fragment
     result
         .axis_iter(ndarray::Axis(0))
@@ -31,50 +37,66 @@ fn test_fft_with_file() {
         .for_each(|frame| {
             // Using only half of the values, since the values are almost mirrored
             let (idx, _) = frame
-                .slice(s![0..512])
+                .slice(s![0..hopsize])
                 .into_iter()
                 .enumerate()
                 .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
                 .unwrap();
-            let min_freq_eps = samples_info.sample_rate as usize / 1024;
-            let freq = idx * min_freq_eps;
-            // println!("Freq: {}, Val: {}", freq, val);
-            assert!((freq as i32 - 440_i32).abs() < min_freq_eps as i32);
+            let min_freq_eps: f64 = samples_info.sample_rate as f64 / window_size as f64;
+            let freq = idx as f64 * min_freq_eps;
+            println!("Freq: {}, eps: {}", freq, min_freq_eps);
+            assert!((freq - 440.0).abs() < min_freq_eps);
         });
 }
 
 #[test]
 fn chroma_detects_a440() {
+    let max_bin = max_bin_of_wave("../testfiles/440hz.wav", false);
+    // 1 is the bin the A4 Note will get to with this resolution
+    assert_eq!(max_bin, 0);
+}
+#[test]
+fn chroma_detects_a440_base_c() {
+    let max_bin = max_bin_of_wave("../testfiles/440hz.wav", true);
+    // With sufficient frequency resolution it does work correctly and returns an A_NOTE, however, its kinda pointless to go that high
+    assert_eq!(max_bin, A_NOTE);
+}
+#[test]
+fn chroma_detects_a520_base_c() {
+    let max_bin = max_bin_of_wave("../testfiles/520_sine.wav", true);
+    assert_eq!(max_bin, C_NOTE);
+}
+#[test]
+fn chroma_detects_a260_base_c() {
+    let max_bin = max_bin_of_wave("../testfiles/260hz.wav", true);
+    assert_eq!(max_bin, C_NOTE);
+}
+fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     use ndarray::Axis;
-    let mut samples_info = load_file("../testfiles/440hz.wav").unwrap();
-
+    let mut samples_info = load_file(filename).unwrap();
     let n_chroma = 12;
-
-    // Prepare FFT
-
-    // STFT magnitude
-    let spectra = create_spectrogram(&mut samples_info, 2048, 512)
-        .slice(s![.., 0..=1024])
+    let n_fft = 4096 * 4;
+    let hop_size = n_fft / 2;
+    let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
+        .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
 
-    // Stack into (freq, time)
-
     // Chroma filter
-    let wts = create_chroma_filter(n_chroma, 2048, samples_info.sample_rate as usize, false);
+    let wts = create_chroma_filter(n_chroma, n_fft, samples_info.sample_rate as usize, base_c);
 
     // Apply chroma: (chroma, freq) @ (freq, time)
     let chroma = wts.dot(&spectra);
 
     // Average over time
-    let chroma_mean = chroma.mean_axis(Axis(1)).unwrap();
+    let mut chroma_mean = chroma.mean_axis(Axis(1)).unwrap();
+
     // Find peak
     let (max_bin, _) = chroma_mean
         .indexed_iter()
         .filter(|(_, v)| v.is_finite()) // skip NaNs
         .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
         .expect("No valid values in chroma_mean");
-
-    // A = bin 2 - base c is not implemented yet
-    assert_eq!(max_bin, 2);
+    println!("{:?}, bin: {}", chroma_mean, max_bin);
+    max_bin
 }
