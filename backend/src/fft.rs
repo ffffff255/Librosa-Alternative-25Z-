@@ -1,5 +1,5 @@
 use crate::io::SamplesInfo;
-use crate::utils::hz_to_octs;
+use crate::utils::{hz_to_octs, mel_freq, rfft_freq};
 use ndarray::{Array2, ArrayView1, Axis, s};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 use rustfft::{FftPlanner, num_complex::Complex};
@@ -83,6 +83,40 @@ pub fn create_chromagram_from_fft(
 
     // Apply chroma: (chroma, freq) @ (freq, time)
     chroma_fb.dot(&s_clone)
+}
+
+pub fn create_mel_spectrogram(
+    samples_info: &mut SamplesInfo,
+    window_size: usize,
+    hop_size: usize,
+) -> Array2<f64> {
+    let spectrogram: Array2<f64> = create_spectrogram(samples_info, window_size, hop_size);
+    let mel_filter: Array2<f64> = create_mel_filter(128, window_size, samples_info.sample_rate.try_into().unwrap());
+    // S shape -> f x t
+    // filter shape -> m x f
+    // mel spec shape -> m x t
+    // result: m x f dot f x t
+    mel_filter.dot(&spectrogram)
+}
+
+pub fn create_mel_filter(
+    n_mel: usize,
+    n_fft: usize,
+    sr: usize,
+) -> Array2<f64> {
+    let f_max: f64 = sr as f64 / 2.0;
+    let fft_freqs: Array1<f64> = rfft_freq(n_fft, sr);
+    let mel_freqs: Array1<f64> = mel_freq(n_mel+2, f_max);
+    let f_diffs: Array1<f64> = mel_freqs.diff(1, Axis(0));
+    let ramps: Array2<f64> = Array2::from_shape_fn((mel_freqs.len(), fft_freqs.len()), |(i, j)| mel_freqs[i]-fft_freqs[j]);
+    let mut weights: Array2<f64> = Array2::zeros((n_mel, 1+n_fft/2));
+    for i in 0..n_mel {
+        let lower = -ramps.index_axis(Axis(0), i).to_owned() / f_diffs[i];
+        let upper = ramps.index_axis(Axis(0), i+2).to_owned() / f_diffs[i + 1];
+        let mut _row = weights.slice_mut(s![i,..]);
+        _row.assign(&ArrayView::from(&lower.iter().zip(upper.iter()).map(|(&l, &u)| 0.0_f64.max(l.min(u))).collect::<Vec<_>>()));
+    }
+    weights
 }
 
 use ndarray::Array1;

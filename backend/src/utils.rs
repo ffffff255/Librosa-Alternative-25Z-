@@ -33,3 +33,44 @@ pub fn hz_to_octs(
 
     Array1::from_vec(data)
 }
+
+pub fn rfft_freq(
+    n_fft: usize,
+    sr: usize,
+) -> Array1<f64> {
+    if n_fft&1 == 0 {Array1::<f64>::linspace(0.0, sr as f64/2.0, 1+n_fft/2)}
+    else {Array1::<f64>::linspace(0.0, sr as f64 * (n_fft-1) as f64 / n_fft as f64 / 2.0, 1+n_fft/2)}
+}
+
+pub fn mel_freq(
+    n_mel: usize,
+    f_max: f64,
+) -> Array1<f64> {
+    let min_mel: f64 = hz_to_mel(0.0);
+    let max_mel: f64 = hz_to_mel(f_max);
+    mel_to_hz_array(&mut Array1::<f64>::linspace(min_mel, max_mel, n_mel))
+}
+
+pub fn hz_to_mel(
+    freq: f64,
+) -> f64 {
+    2595.0 * (1.0+freq/700.0).log10()
+}
+
+pub fn hz_to_mel_array(
+    freqs: &mut ndarray::Array1<f64>,
+) -> Array1<f64> {
+    freqs.map(|freq| hz_to_mel(*freq))
+}
+
+pub fn mel_to_hz(
+    mel: f64,
+) -> f64 {
+    700.0 * (10.0_f64.powf(mel/2595.0)-1.0)
+}
+
+pub fn mel_to_hz_array(
+    mels: &mut ndarray::Array1<f64>,
+) -> Array1<f64> {
+    mels.map(|mel| mel_to_hz(*mel))
+}
