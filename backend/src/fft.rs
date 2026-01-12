@@ -1,6 +1,6 @@
 use crate::io::SamplesInfo;
-use ndarray::{Array2, ArrayView1, s};
-
+use crate::utils::hz_to_octs;
+use ndarray::{Array2, ArrayView1, Axis, s};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 use rustfft::{FftPlanner, num_complex::Complex};
 use std::f64::consts::PI;
@@ -61,4 +61,67 @@ pub fn create_spectrogram(
         });
 
     spectrogram_vector.mapv(|v| v.re)
+}
+
+use ndarray::Array1;
+use ndarray::prelude::*;
+pub fn create_chroma_filter(
+    n_chroma: usize,
+    n_fft: usize,
+    sr: usize,
+    _base_c: bool,
+) -> Array2<f64> {
+    // TODO enable changing the base note for octave (as in make base_c do something)
+    // frequencies = fft bin center frequencies
+    let mut freqs: Array1<f64> = Array1::linspace(0.0, sr as f64 / 2.0, 1 + n_fft / 2);
+
+    let mut frqbins = hz_to_octs(&mut freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
+
+    // prepend "fake" 0-Hz bin
+    let first = frqbins[0] - 1.5 * n_chroma as f64;
+    frqbins = ndarray::concatenate(Axis(0), &[array![first].view(), frqbins.view()]).unwrap();
+
+    // binwidthbins
+    let mut binwidthbins = &frqbins.slice(s![1..]) - &frqbins.slice(s![..-1]);
+    binwidthbins.mapv_inplace(|x| if x.is_finite() && x > 1.0 { x } else { 1.0 });
+
+    binwidthbins =
+        ndarray::concatenate(Axis(0), &[binwidthbins.view(), array![1.0].view()]).unwrap();
+
+    // D = subtract.outer(frqbins, arange(n_chroma)).T
+    let chroma_range = Array1::from_iter((0..n_chroma).map(|x| x as f64));
+
+    let mut d = Array2::<f64>::zeros((n_chroma, frqbins.len()));
+    for (i, c) in chroma_range.iter().enumerate() {
+        d.row_mut(i).assign(&(&frqbins - *c));
+    }
+
+    let n_chroma2 = (n_chroma as f64 / 2.0).round();
+
+    // D = remainder(D + n_chroma2 + 10*n_chroma, n_chroma) - n_chroma2
+    d.mapv_inplace(|x| ((x + n_chroma2 + 10.0 * n_chroma as f64) % n_chroma as f64) - n_chroma2);
+
+    // Gaussian bumps
+    let mut wts = Array2::<f64>::zeros(d.raw_dim());
+
+    for i in 0..n_chroma {
+        let row = d.row(i);
+        let bw = binwidthbins[i].max(1e-12); // never zero
+        wts.row_mut(i)
+            .assign(&row.mapv(|x| (-0.5 * (2.0 * x / bw).powi(2)).exp()));
+    }
+
+    // normalize columns (axis=0)
+    for mut col in wts.axis_iter_mut(Axis(1)) {
+        let norm = col.mapv(|x| x.abs()).sum();
+        if norm.is_finite() && norm > 0.0 {
+            col.mapv_inplace(|x| x / norm);
+        } else {
+            // fallback: avoid NaN
+            col.fill(0.0);
+        }
+    }
+
+    // remove aliasing columns (equivalent to [:, :1 + n_fft//2])
+    wts.slice(s![.., ..1 + n_fft / 2]).to_owned()
 }

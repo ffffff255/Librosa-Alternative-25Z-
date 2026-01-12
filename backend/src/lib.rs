@@ -1,6 +1,7 @@
 use pyo3::pymodule;
 pub mod fft;
 pub mod io;
+pub mod utils;
 #[pymodule]
 pub mod backend {
     use numpy::{Ix2, PyArray};

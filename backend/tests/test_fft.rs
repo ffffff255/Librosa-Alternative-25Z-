@@ -1,5 +1,5 @@
 use backend::{
-    fft::create_spectrogram,
+    fft::{create_chroma_filter, create_spectrogram},
     io::{SamplesInfo, load_file},
 };
 use ndarray::{Axis, s};
@@ -41,4 +41,40 @@ fn test_fft_with_file() {
             // println!("Freq: {}, Val: {}", freq, val);
             assert!((freq as i32 - 440_i32).abs() < min_freq_eps as i32);
         });
+}
+
+#[test]
+fn chroma_detects_a440() {
+    use ndarray::Axis;
+    let mut samples_info = load_file("../testfiles/440hz.wav").unwrap();
+
+    let n_chroma = 12;
+
+    // Prepare FFT
+
+    // STFT magnitude
+    let spectra = create_spectrogram(&mut samples_info, 2048, 512)
+        .slice(s![.., 0..=1024])
+        .to_owned()
+        .reversed_axes();
+
+    // Stack into (freq, time)
+
+    // Chroma filter
+    let wts = create_chroma_filter(n_chroma, 2048, samples_info.sample_rate as usize, false);
+
+    // Apply chroma: (chroma, freq) @ (freq, time)
+    let chroma = wts.dot(&spectra);
+
+    // Average over time
+    let chroma_mean = chroma.mean_axis(Axis(1)).unwrap();
+    // Find peak
+    let (max_bin, _) = chroma_mean
+        .indexed_iter()
+        .filter(|(_, v)| v.is_finite()) // skip NaNs
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap())
+        .expect("No valid values in chroma_mean");
+
+    // A = bin 2 - base c is not implemented yet
+    assert_eq!(max_bin, 2);
 }
