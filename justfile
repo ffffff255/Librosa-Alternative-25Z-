@@ -3,7 +3,7 @@ set windows-shell := ["cmd.exe", "/c"]
 build-backend:
     uv sync
     cargo run --bin stub_gen --manifest-path ../backend/Cargo.toml
-    uv run maturin develop --manifest-path ../backend/Cargo.toml 
+    uv run maturin develop --manifest-path ../backend/Cargo.toml --release
 [working-directory: 'frontend']
 build-whole:
     just build-backend
