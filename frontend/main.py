@@ -35,7 +35,7 @@ def visualize_chroma():
     """Incredibly basic chromagram visualization"""
     filename = sys.argv[1]
     samples, sample_rate = backend.load_file(filename)
-    nfft = 2048
+    nfft = 4096 * 2
     spec = backend.create_spectrogram(samples, sample_rate, nfft, nfft // 2).T[
         :
     ][: (nfft // 2) + 1]
@@ -46,7 +46,7 @@ def visualize_chroma():
     max_f = sample_rate / 2
     normal = chroma / np.max(chroma)
     im = ax.imshow(
-        normal[:][:],
+        chroma[:][:],
         origin="lower",
         aspect="auto",
         cmap="inferno",

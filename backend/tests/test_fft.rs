@@ -23,12 +23,14 @@ fn test_fft_result() {
     };
     create_spectrogram(&mut samples_info, 1024, 512);
 }
-#[test]
-fn test_fft_with_file() {
-    // The file is a 440hz tone, so the most energy should be around there
-    let window_size = 16384;
-    let hopsize = window_size / 2;
-    let mut samples_info = load_file("../testfiles/440hz.wav").unwrap();
+
+fn test_fft_with_single_tone_file(
+    filename: &str,
+    window_size: usize,
+    hopsize: usize,
+    expected_frequency: f64,
+) {
+    let mut samples_info = load_file(filename).unwrap();
     let result = create_spectrogram(&mut samples_info, window_size, hopsize);
     // Ignore the last one since it isnt exactly a valid fragment
     result
@@ -45,8 +47,30 @@ fn test_fft_with_file() {
             let min_freq_eps: f64 = samples_info.sample_rate as f64 / window_size as f64;
             let freq = idx as f64 * min_freq_eps;
             println!("Freq: {}, eps: {}", freq, min_freq_eps);
-            assert!((freq - 440.0).abs() < min_freq_eps);
+            assert!((freq - expected_frequency).abs() < min_freq_eps);
         });
+}
+
+#[test]
+fn test_fft_with_file_440() {
+    // The file is a 440hz tone, so the most energy should be around there
+    let window_size = 16384;
+    let hopsize = window_size / 2;
+    test_fft_with_single_tone_file("../testfiles/440hz.wav", window_size, hopsize, 440.0);
+}
+#[test]
+fn test_fft_with_file_520() {
+    // The file is a 440hz tone, so the most energy should be around there
+    let window_size = 16384;
+    let hopsize = window_size / 2;
+    test_fft_with_single_tone_file("../testfiles/520hz.wav", window_size, hopsize, 520.0);
+}
+#[test]
+fn test_fft_with_file_260() {
+    // The file is a 440hz tone, so the most energy should be around there
+    let window_size = 16384;
+    let hopsize = window_size / 2;
+    test_fft_with_single_tone_file("../testfiles/260hz.wav", window_size, hopsize, 260.0);
 }
 
 #[test]
@@ -63,7 +87,7 @@ fn chroma_detects_a440_base_c() {
 }
 #[test]
 fn chroma_detects_a520_base_c() {
-    let max_bin = max_bin_of_wave("../testfiles/520_sine.wav", true);
+    let max_bin = max_bin_of_wave("../testfiles/520hz.wav", true);
     assert_eq!(max_bin, C_NOTE);
 }
 #[test]
