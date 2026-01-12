@@ -113,8 +113,8 @@ pub fn create_mel_filter(
     for i in 0..n_mel {
         let lower = -ramps.index_axis(Axis(0), i).to_owned() / f_diffs[i];
         let upper = ramps.index_axis(Axis(0), i+2).to_owned() / f_diffs[i + 1];
-        let mut _row = weights.slice_mut(s![i,..]);
-        _row.assign(&ArrayView::from(&lower.iter().zip(upper.iter()).map(|(&l, &u)| 0.0_f64.max(l.min(u))).collect::<Vec<_>>()));
+        let mut row = weights.slice_mut(s![i,..]);
+        row.assign(&ArrayView::from(&lower.iter().zip(upper.iter()).map(|(&l, &u)| 0.0_f64.max(l.min(u))).collect::<Vec<_>>()));
     }
     weights
 }
