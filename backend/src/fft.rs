@@ -1,13 +1,12 @@
-use crate::Real;
 use crate::io::SamplesInfo;
 use crate::utils::{hz_to_octs, mel_freq, rfft_freq};
-use ndarray::{Array2, ArrayView1, Axis, s};
-use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
-use rustfft::{FftPlanner, num_complex::Complex};
-use std::f64::consts::PI;
-type ComplexReal = Complex<Real>;
+use crate::{ComplexReal, Real};
 use ndarray::Array1;
 use ndarray::prelude::*;
+use ndarray::{Array2, ArrayView1, Axis, s};
+use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
+use rustfft::FftPlanner;
+use std::f64::consts::PI;
 
 pub trait Filter {
     fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real>;
@@ -146,9 +145,9 @@ impl Filter for MelFilter {
 /// # Arguments
 /// + `buffer` - the buffer to apply the window function to
 /// + `window_size` - the window size to use
-fn apply_hann_window(buffer: &mut [ComplexReal], window_size: &f64) {
+fn apply_hann_window(buffer: &mut [ComplexReal], window_size: &Real) {
     buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
-        let hanning_val = (idx as f64 * PI / (window_size - 1.0)).sin().powf(2.0);
+        let hanning_val = (idx as Real * PI / (window_size - 1.0)).sin().powf(2.0);
         *v *= hanning_val;
     });
 }
@@ -174,9 +173,9 @@ pub fn create_spectrogram(
     samples_info: &mut SamplesInfo,
     window_size: usize,
     hop_size: usize,
-) -> Array2<f64> {
+) -> Array2<Real> {
     // Prepare the fft algorithm
-    let mut planner: FftPlanner<f64> = FftPlanner::new();
+    let mut planner: FftPlanner<Real> = FftPlanner::new();
     let fft = planner.plan_fft_forward(window_size);
 
     let row_amount = samples_info.samples.len() / hop_size;
@@ -191,7 +190,7 @@ pub fn create_spectrogram(
         .for_each(|(idx, f)| {
             let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
             buffer.assign(&ArrayView1::from(&f));
-            apply_hann_window(buffer.as_slice_mut().unwrap(), &(window_size as f64));
+            apply_hann_window(buffer.as_slice_mut().unwrap(), &(window_size as Real));
             fft.process(buffer.as_slice_mut().unwrap());
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });

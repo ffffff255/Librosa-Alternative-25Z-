@@ -1,6 +1,5 @@
 use std::{ffi::OsStr, path::Path};
 
-use rustfft::num_complex::Complex;
 use symphonia::core::{
     audio::{AudioBuffer, Signal},
     codecs::{CODEC_TYPE_NULL, Decoder, DecoderOptions},
@@ -10,9 +9,10 @@ use symphonia::core::{
     meta::MetadataOptions,
     probe::Hint,
 };
-type Cf64 = Complex<f64>;
+
+use crate::ComplexReal;
 pub struct SamplesInfo {
-    pub samples: Vec<Cf64>,
+    pub samples: Vec<ComplexReal>,
     pub sample_rate: u32,
 }
 
@@ -44,7 +44,7 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
 
     // Store the track identifier, it will be used to filter packets.
     let track_id = track.id;
-    let mut samples: Vec<Cf64> = Vec::new();
+    let mut samples: Vec<ComplexReal> = Vec::new();
     // The decode loop.
     loop {
         // Get the next packet from the media format.
@@ -121,7 +121,7 @@ fn get_format(filepath: &str) -> Box<dyn FormatReader> {
 fn append_samples(
     decoder: &mut Box<dyn Decoder>,
     packet: symphonia::core::formats::Packet,
-    samples: &mut Vec<Cf64>,
+    samples: &mut Vec<ComplexReal>,
 ) {
     // Decode the packet into audio samples.
     match decoder.decode(&packet) {

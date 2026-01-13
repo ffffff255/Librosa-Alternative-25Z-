@@ -1,13 +1,16 @@
 use pyo3::pymodule;
+use rustfft::num_complex::Complex;
 pub mod fft;
 pub mod io;
 pub mod utils;
 
 #[cfg(feature = "f32")]
-pub type Real = f32;
+type Real = f32;
 
 #[cfg(not(feature = "f32"))] // default
-pub type Real = f64;
+type Real = f64;
+
+type ComplexReal = Complex<Real>;
 
 #[pymodule]
 pub mod backend {
@@ -20,35 +23,36 @@ pub mod backend {
     use rustfft::num_complex::Complex;
 
     use crate::{
+        Real,
         fft::{ChromaFilter, Filter, MelFilter, create_spectrogram},
         io::{SamplesInfo, load_file},
     };
     #[gen_stub_pyclass]
     #[pyclass]
     pub struct LocalComplex {
-        pub re: f64,
-        pub im: f64,
+        pub re: Real,
+        pub im: Real,
     }
     // Doing it the other way would create conflicting implementations
     #[allow(clippy::from_over_into)]
-    impl Into<Complex<f64>> for LocalComplex {
-        fn into(self) -> Complex<f64> {
+    impl Into<Complex<Real>> for LocalComplex {
+        fn into(self) -> Complex<Real> {
             Complex {
                 re: self.re,
                 im: self.im,
             }
         }
     }
-    impl From<Complex<f64>> for LocalComplex {
-        fn from(value: Complex<f64>) -> Self {
+    impl From<Complex<Real>> for LocalComplex {
+        fn from(value: Complex<Real>) -> Self {
             Self {
                 re: value.re,
                 im: value.im,
             }
         }
     }
-    impl From<&Complex<f64>> for LocalComplex {
-        fn from(value: &Complex<f64>) -> Self {
+    impl From<&Complex<Real>> for LocalComplex {
+        fn from(value: &Complex<Real>) -> Self {
             Self {
                 re: value.re,
                 im: value.im,
@@ -72,15 +76,15 @@ pub mod backend {
         sample_rate: u32,
         window_size: usize,
         hop_size: usize,
-    ) -> Py<PyArray<f64, Ix2>> {
+    ) -> Py<PyArray<Real, Ix2>> {
         let mut samples_info = SamplesInfo {
             samples: samples
                 .iter()
                 .map(|v| {
-                    let cf64 = v.borrow(py);
+                    let complex_real = v.borrow(py);
                     Complex {
-                        re: cf64.re,
-                        im: cf64.im,
+                        re: complex_real.re,
+                        im: complex_real.im,
                     }
                 })
                 .collect(),
@@ -93,12 +97,12 @@ pub mod backend {
     #[pyfunction(name = "create_chroma_fft")]
     pub fn create_chromagram_python_wrapper<'py>(
         py: Python<'py>,
-        s: Bound<'py, PyArray<f64, Ix2>>,
+        s: Bound<'py, PyArray<Real, Ix2>>,
         n_chroma: usize,
         n_fft: usize,
         sr: usize,
         base_c: bool,
-    ) -> Py<PyArray<f64, Ix2>> {
+    ) -> Py<PyArray<Real, Ix2>> {
         let cf = ChromaFilter::new(sr, n_fft, n_chroma, base_c);
 
         // Clone since we don't want to modify the users spectrogram
@@ -108,11 +112,11 @@ pub mod backend {
     #[pyfunction(name = "create_mel_fft")]
     pub fn create_mel_spectrogram_python_wrapper<'py>(
         py: Python<'py>,
-        s: Bound<'py, PyArray<f64, Ix2>>,
+        s: Bound<'py, PyArray<Real, Ix2>>,
         n_mel: usize,
         n_fft: usize,
         sr: usize,
-    ) -> Py<PyArray<f64, Ix2>> {
+    ) -> Py<PyArray<Real, Ix2>> {
         let cf = MelFilter::new(sr, n_fft, n_mel);
         PyArray::from_owned_array(
             py,
