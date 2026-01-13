@@ -1,5 +1,5 @@
 use backend::{
-    fft::{create_chroma_filter, create_spectrogram},
+    fft::{ChromaFilter, Filter, create_spectrogram},
     io::{SamplesInfo, load_file},
 };
 use ndarray::{Axis, s};
@@ -108,9 +108,10 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
         .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
+    let cf = ChromaFilter::<f64>::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
     spectra.mapv(|x| x * x);
     // Chroma filter
-    let wts = create_chroma_filter(n_chroma, n_fft, samples_info.sample_rate as usize, base_c);
+    let wts = cf.create_filter();
 
     // Apply chroma: (chroma, freq) @ (freq, time)
     let chroma = wts.dot(&spectra);

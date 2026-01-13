@@ -13,7 +13,7 @@ pub mod backend {
     use rustfft::num_complex::Complex;
 
     use crate::{
-        fft::{create_chromagram_from_fft, create_spectrogram},
+        fft::{ChromaFilter, Filter, create_spectrogram},
         io::{SamplesInfo, load_file},
     };
     #[gen_stub_pyclass]
@@ -92,11 +92,9 @@ pub mod backend {
         sr: usize,
         base_c: bool,
     ) -> Py<PyArray<f64, Ix2>> {
-        PyArray::from_owned_array(
-            py,
-            create_chromagram_from_fft(&mut s.to_owned_array(), n_chroma, n_fft, sr, base_c),
-        )
-        .unbind()
+        let cf = ChromaFilter::<f64>::new(sr, n_fft, n_chroma, base_c);
+
+        PyArray::from_owned_array(py, cf.apply_filter(&s.to_owned_array())).unbind()
     }
     define_stub_info_gatherer!(stub_info);
 }

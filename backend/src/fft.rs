@@ -1,10 +1,160 @@
 use crate::io::SamplesInfo;
 use crate::utils::{hz_to_octs, mel_freq, rfft_freq};
-use ndarray::{Array2, ArrayView1, Axis, s};
+use ndarray::{Array2, ArrayView1, Axis, ScalarOperand, s};
+use num::traits::Euclid;
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 use rustfft::{FftPlanner, num_complex::Complex};
 use std::f64::consts::PI;
+use std::ops::{Mul, MulAssign};
 type Cf64 = Complex<f64>;
+use ndarray::Array1;
+use ndarray::prelude::*;
+use num::{Float, NumCast};
+
+pub trait Filter<F> {
+    fn apply_filter(&self, spectra: &Array2<F>) -> Array2<F>;
+    fn create_filter(&self) -> Array2<F>;
+}
+pub struct ChromaFilter<F> {
+    sr: usize,
+    window_size: usize,
+    n_chroma: usize,
+    n_chroma_f: F,
+    base_c: bool,
+}
+impl<F> ChromaFilter<F>
+where
+    F: Float,
+{
+    pub fn new(sr: usize, window_size: usize, n_chroma: usize, base_c: bool) -> Self {
+        Self {
+            sr,
+            window_size,
+            n_chroma,
+            // Raw unwrap since this has to be a numerical type
+            n_chroma_f: F::from(n_chroma).unwrap(),
+            base_c,
+        }
+    }
+}
+impl<F: 'static> Filter<F> for ChromaFilter<F>
+where
+    F: Float + Euclid + Send + Sync + Mul + MulAssign,
+{
+    /// Creates the filterbank for a spectrogram with given parameters
+    /// # Arguments
+    ///
+    /// + `n_chroma` - number of chroma bins
+    /// + `window_size` - window size used for the spectrogram
+    /// + `sr` - sample rate
+    /// + `base_c` - flag indicating wether the scales starts at A or C
+    fn create_filter(&self) -> Array2<F> {
+        // TODO clean this up a bit
+        let n_freqs = 1 + self.window_size / 2;
+        let freqs: Array1<F> = Array1::linspace(
+            F::from(0.0).unwrap(),
+            F::from(self.sr).unwrap() / F::from(2.0).unwrap(),
+            n_freqs,
+        );
+
+        //  Map frequencies to octaves, but handle the 0Hz (DC) case
+        let frqbins = hz_to_octs(&freqs, NumCast::from(0.0).unwrap(), self.n_chroma)
+            .mapv(|x| x * NumCast::from(self.n_chroma).unwrap());
+
+        // Calculate distances in octave space
+        let d = calculate_octave_space_distance(self.n_chroma, n_freqs, &frqbins);
+
+        // Apply Gaussian weights
+        // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
+        // to keep the filter response consistent across the spectrum.
+        let sigma = F::from(0.1).unwrap() * NumCast::from(self.n_chroma).unwrap();
+        let mut wts = d.mapv(|x: F| {
+            (F::from(-0.5).unwrap() * (F::from(1.1).unwrap() * x / sigma).powi(2)).exp()
+        });
+
+        apply_octave_weighing(self.n_chroma, frqbins, self.n_chroma_f, &mut wts);
+
+        apply_l2_normalization(&mut wts);
+
+        if self.base_c {
+            // Shift from A (default) to C
+            let shift = 3 * (self.n_chroma as isize / 12);
+            roll_rows_inplace(&mut wts, shift);
+        }
+
+        wts
+    }
+
+    /// Creates a chromagram for a given spectrogram
+    /// # Arguments
+    ///
+    /// + `s` - the spectrogram
+    /// + `n_chroma` - number of chroma bins
+    /// + `window_size` - window size used for the spectrogram
+    /// + `sr` - sample rate
+    /// + `base_c` - flag indicating wether the scales starts at A or C
+    fn apply_filter(&self, s: &Array2<F>) -> Array2<F> {
+        let chroma_fb = self.create_filter();
+        // We clone here to not break the spectrogram on the client side
+        let s_clone = s.clone().mapv_into(|x| x * x);
+
+        // Apply chroma: (chroma, freq) @ (freq, time)
+        chroma_fb.dot(&s_clone)
+    }
+}
+
+pub struct MelFilter {
+    sr: usize,
+    window_size: usize,
+    n_mel: usize,
+}
+impl MelFilter {
+    pub fn new(sr: usize, window_size: usize, n_mel: usize) -> Self {
+        Self {
+            sr,
+            window_size,
+            n_mel,
+        }
+    }
+}
+impl<F: 'static> Filter<F> for MelFilter
+where
+    F: Float + Euclid + Send + Sync + Mul + MulAssign + ScalarOperand,
+{
+    fn apply_filter(&self, spectra: &Array2<F>) -> Array2<F> {
+        let mel_filter: Array2<F> = self.create_filter();
+        // S shape -> f x t
+        // filter shape -> m x f
+        // mel spec shape -> m x t
+        // result: m x f dot f x t
+        let spectra_clone = spectra.clone();
+        mel_filter.dot(&spectra_clone)
+    }
+    fn create_filter(&self) -> Array2<F> {
+        let f_max: F = F::from(self.sr).unwrap() / F::from(2.0).unwrap();
+        let fft_freqs: Array1<F> = rfft_freq(self.window_size, F::from(self.sr).unwrap());
+        let mel_freqs: Array1<F> = mel_freq(self.n_mel + 2, f_max);
+        let f_diffs: Array1<F> = mel_freqs.diff(1, Axis(0));
+        let ramps: Array2<F> =
+            Array2::from_shape_fn((mel_freqs.len(), fft_freqs.len()), |(i, j)| {
+                mel_freqs[i] - fft_freqs[j]
+            });
+        let mut weights: Array2<F> = Array2::zeros((self.n_mel, 1 + self.window_size / 2));
+        for i in 0..self.n_mel {
+            let lower = -ramps.index_axis(Axis(0), i).to_owned() / f_diffs[i];
+            let upper = ramps.index_axis(Axis(0), i + 2).to_owned() / f_diffs[i + 1];
+            let mut row = weights.slice_mut(s![i, ..]);
+            row.assign(&ArrayView::from(
+                &lower
+                    .iter()
+                    .zip(upper.iter())
+                    .map(|(&l, &u)| F::zero().max(l.min(u)))
+                    .collect::<Vec<_>>(),
+            ));
+        }
+        weights
+    }
+}
 
 /// Applies the Hann window function to the given buffer
 /// # Arguments
@@ -62,170 +212,74 @@ pub fn create_spectrogram(
 
     spectrogram_vector.mapv(|v| v.re)
 }
-/// Creates a chromagram for a given spectrogram
-/// # Arguments
-///
-/// + `s` - the spectrogram
-/// + `n_chroma` - number of chroma bins
-/// + `window_size` - window size used for the spectrogram
-/// + `sr` - sample rate
-/// + `base_c` - flag indicating wether the scales starts at A or C
-pub fn create_chromagram_from_fft(
-    s: &mut Array2<f64>,
-    n_chroma: usize,
-    window_size: usize,
-    sr: usize,
-    base_c: bool,
-) -> Array2<f64> {
-    let chroma_fb = create_chroma_filter(n_chroma, window_size, sr, base_c);
-    // We clone here to not break the spectrogram on the client side
-    let s_clone = s.clone().mapv_into(|x| x * x);
 
-    // Apply chroma: (chroma, freq) @ (freq, time)
-    chroma_fb.dot(&s_clone)
-}
-
-pub fn create_mel_spectrogram(
-    samples_info: &mut SamplesInfo,
-    window_size: usize,
-    hop_size: usize,
-) -> Array2<f64> {
-    let spectrogram: Array2<f64> = create_spectrogram(samples_info, window_size, hop_size);
-    let mel_filter: Array2<f64> = create_mel_filter(
-        128,
-        window_size,
-        samples_info.sample_rate.try_into().unwrap(),
-    );
-    // S shape -> f x t
-    // filter shape -> m x f
-    // mel spec shape -> m x t
-    // result: m x f dot f x t
-    mel_filter.dot(&spectrogram)
-}
-
-pub fn create_mel_filter(n_mel: usize, n_fft: usize, sr: usize) -> Array2<f64> {
-    let f_max: f64 = sr as f64 / 2.0;
-    let fft_freqs: Array1<f64> = rfft_freq(n_fft, sr);
-    let mel_freqs: Array1<f64> = mel_freq(n_mel + 2, f_max);
-    let f_diffs: Array1<f64> = mel_freqs.diff(1, Axis(0));
-    let ramps: Array2<f64> = Array2::from_shape_fn((mel_freqs.len(), fft_freqs.len()), |(i, j)| {
-        mel_freqs[i] - fft_freqs[j]
-    });
-    let mut weights: Array2<f64> = Array2::zeros((n_mel, 1 + n_fft / 2));
-    for i in 0..n_mel {
-        let lower = -ramps.index_axis(Axis(0), i).to_owned() / f_diffs[i];
-        let upper = ramps.index_axis(Axis(0), i + 2).to_owned() / f_diffs[i + 1];
-        let mut row = weights.slice_mut(s![i, ..]);
-        row.assign(&ArrayView::from(
-            &lower
-                .iter()
-                .zip(upper.iter())
-                .map(|(&l, &u)| 0.0_f64.max(l.min(u)))
-                .collect::<Vec<_>>(),
-        ));
-    }
-    weights
-}
-
-use ndarray::Array1;
-use ndarray::prelude::*;
-
-/// Creates the filterbank for a spectrogram with given parameters
-/// # Arguments
-///
-/// + `n_chroma` - number of chroma bins
-/// + `window_size` - window size used for the spectrogram
-/// + `sr` - sample rate
-/// + `base_c` - flag indicating wether the scales starts at A or C
-pub fn create_chroma_filter(
-    n_chroma: usize,
-    window_size: usize,
-    sr: usize,
-    base_c: bool,
-) -> Array2<f64> {
-    // TODO clean this up a bit
-    let n_freqs = 1 + window_size / 2;
-    let freqs = Array1::linspace(0.0, sr as f64 / 2.0, n_freqs);
-
-    //  Map frequencies to octaves, but handle the 0Hz (DC) case
-    let frqbins = hz_to_octs(&freqs, 0.0, n_chroma).mapv(|x| x * n_chroma as f64);
-
-    // Calculate distances in octave space
-    let d = calculate_octave_space_distance(n_chroma, n_freqs, &frqbins);
-
-    // Apply Gaussian weights
-    // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
-    // to keep the filter response consistent across the spectrum.
-    let sigma = 0.1 * n_chroma as f64;
-    let mut wts = d.mapv(|x| (-0.5 * (1.1 * x / sigma).powi(2)).exp());
-
-    apply_octave_weighing(n_chroma, frqbins, n_chroma as f64, &mut wts);
-
-    apply_l2_normalization(&mut wts);
-
-    if base_c {
-        // Shift from A (default) to C
-        let shift = 3 * (n_chroma as isize / 12);
-        roll_rows_inplace(&mut wts, shift);
-    }
-
-    wts
-}
-
-fn calculate_octave_space_distance(
+fn calculate_octave_space_distance<F>(
     n_chroma: usize,
     n_freqs: usize,
-    frqbins: &ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 1]>, f64>,
-) -> ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64> {
-    let chroma_range = Array1::from_iter((0..n_chroma).map(|x| x as f64));
-    let mut d = Array2::<f64>::zeros((n_chroma, n_freqs));
+    frqbins: &ArrayBase<ndarray::OwnedRepr<F>, Dim<[usize; 1]>, F>,
+) -> ArrayBase<ndarray::OwnedRepr<F>, Dim<[usize; 2]>, F>
+where
+    F: Float + Euclid,
+{
+    let chroma_range = Array1::from_iter((0..n_chroma).map(|x| NumCast::from(x).unwrap()));
+    let mut d = Array2::<F>::zeros((n_chroma, n_freqs));
 
-    let n_chroma_f = n_chroma as f64;
-    let n_chroma2 = n_chroma_f / 2.0;
+    let n_chroma_f = F::from(n_chroma).unwrap();
+    let n_chroma2 = n_chroma_f / F::from(2.0).unwrap();
 
     for i in 0..n_chroma {
         let target_bin = chroma_range[i];
         d.row_mut(i).assign(&frqbins.mapv(|f| {
             // Circular distance calculation
-            (f - target_bin + n_chroma2).rem_euclid(n_chroma_f) - n_chroma2
+            (f - target_bin + n_chroma2).rem_euclid(&n_chroma_f) - n_chroma2
         }));
     }
     d
 }
 
-fn apply_l2_normalization(wts: &mut ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64>) {
+fn apply_l2_normalization<F>(wts: &mut ArrayBase<ndarray::OwnedRepr<F>, Dim<[usize; 2]>, F>)
+where
+    F: Float,
+{
     // L2 Normalization
     // This prevents the edge bins from being artificially boosted.
     for mut row in wts.axis_iter_mut(Axis(0)) {
-        let l2_norm = row.fold(0.0, |acc, &x| acc + x.powi(2)).sqrt();
-        if l2_norm > 1e-10 {
+        let l2_norm = row
+            .fold(NumCast::from(0.0).unwrap(), |acc: F, &x| acc + x.powi(2))
+            .sqrt();
+        if l2_norm > NumCast::from(1e-10).unwrap() {
             row.mapv_inplace(|x| x / l2_norm);
         }
     }
 }
 
-fn apply_octave_weighing(
+fn apply_octave_weighing<F>(
     n_chroma: usize,
-    frqbins: ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 1]>, f64>,
-    n_chroma_f: f64,
-    wts: &mut ArrayBase<ndarray::OwnedRepr<f64>, Dim<[usize; 2]>, f64>,
-) {
+    frqbins: ArrayBase<ndarray::OwnedRepr<F>, Dim<[usize; 1]>, F>,
+    n_chroma_f: F,
+    wts: &mut ArrayBase<ndarray::OwnedRepr<F>, Dim<[usize; 2]>, F>,
+) where
+    F: Float + Euclid + Send + Sync + MulAssign,
+{
     // Apply Octave Weighting (Slaney-style)
     // This emphasizes the mid-range (where musical notes actually live)
-    let ctroct = hz_to_octs(&mut array![440.0], 0.0, n_chroma)[0];
-    let octwidth = 2.0;
+    let ctroct: F = hz_to_octs(&mut array![F::from(440.0).unwrap()], F::zero(), n_chroma)[0];
+    let octwidth: F = F::from(2.0).unwrap();
     // Narrower width focuses on musical frequencies
 
     for (j, &f_oct) in frqbins.iter().enumerate() {
         let oct = f_oct / n_chroma_f;
-        let w = (-0.5 * ((oct - ctroct) / octwidth).powi(2)).exp();
+        let w = (F::from(-0.5).unwrap() * ((oct - ctroct) / octwidth).powi(2)).exp();
         for i in 0..n_chroma {
             wts[[i, j]] *= w;
         }
     }
 }
 
-fn roll_rows_inplace(arr: &mut Array2<f64>, shift: isize) {
+fn roll_rows_inplace<F>(arr: &mut Array2<F>, shift: isize)
+where
+    F: Float + Clone,
+{
     let n_rows = arr.nrows() as isize;
     if n_rows == 0 {
         return;
@@ -239,7 +293,10 @@ fn roll_rows_inplace(arr: &mut Array2<f64>, shift: isize) {
     }
 
     // helper to reverse rows in range [start..end)
-    fn reverse_rows(arr: &mut Array2<f64>, start: usize, end: usize) {
+    fn reverse_rows<F>(arr: &mut Array2<F>, start: usize, end: usize)
+    where
+        F: Float + Clone,
+    {
         let mut i = start;
         let mut j = end - 1;
         while i < j {
