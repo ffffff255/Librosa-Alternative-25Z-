@@ -8,13 +8,13 @@ use ndarray::{Axis, s};
 fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
     let mut samples_info = load_file(filename).unwrap();
     let hop_size = n_fft / 2;
-    let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
+    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
         .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
 
     let mf = MelFilter::new(samples_info.sample_rate as usize, n_fft, n_mel);
-    let mel_spec = mf.apply_filter(&spectra);
+    let mel_spec = mf.apply_filter_in_place(&mut spectra);
 
     let mel_mean = mel_spec.mean_axis(Axis(1)).unwrap();
     let (max_bin, _) = mel_mean

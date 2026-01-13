@@ -13,7 +13,7 @@ pub mod backend {
     use rustfft::num_complex::Complex;
 
     use crate::{
-        fft::{ChromaFilter, Filter, create_spectrogram},
+        fft::{ChromaFilter, Filter, MelFilter, create_spectrogram},
         io::{SamplesInfo, load_file},
     };
     #[gen_stub_pyclass]
@@ -94,7 +94,29 @@ pub mod backend {
     ) -> Py<PyArray<f64, Ix2>> {
         let cf = ChromaFilter::<f64>::new(sr, n_fft, n_chroma, base_c);
 
-        PyArray::from_owned_array(py, cf.apply_filter(&s.to_owned_array())).unbind()
+        // Clone since we don't want to modify the users spectrogram
+        PyArray::from_owned_array(
+            py,
+            cf.apply_filter_in_place(&mut s.to_owned_array().clone()),
+        )
+        .unbind()
+    }
+    #[gen_stub_pyfunction]
+    #[pyfunction(name = "create_mel_fft")]
+    pub fn create_mel_spectrogram_python_wrapper<'py>(
+        py: Python<'py>,
+        s: Bound<'py, PyArray<f64, Ix2>>,
+        n_mel: usize,
+        n_fft: usize,
+        sr: usize,
+    ) -> Py<PyArray<f64, Ix2>> {
+        let cf = MelFilter::new(sr, n_fft, n_mel);
+        PyArray::from_owned_array(
+            py,
+            // Clone since we don't want to modify the users spectrogram
+            cf.apply_filter_in_place(&mut s.to_owned_array().clone()),
+        )
+        .unbind()
     }
     define_stub_info_gatherer!(stub_info);
 }

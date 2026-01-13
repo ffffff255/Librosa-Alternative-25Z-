@@ -12,7 +12,7 @@ use ndarray::prelude::*;
 use num::{Float, NumCast};
 
 pub trait Filter<F> {
-    fn apply_filter(&self, spectra: &Array2<F>) -> Array2<F>;
+    fn apply_filter_in_place(&self, spectra: &mut Array2<F>) -> Array2<F>;
     fn create_filter(&self) -> Array2<F>;
 }
 pub struct ChromaFilter<F> {
@@ -26,6 +26,13 @@ impl<F> ChromaFilter<F>
 where
     F: Float,
 {
+    /// Sets up chromagram parameters
+    /// # Arguments
+    ///
+    /// + `sr` - sample rate
+    /// + `n_chroma` - number of chroma bins
+    /// + `window_size` - window size used for the spectrogram
+    /// + `base_c` - flag indicating wether the scales starts at A or C
     pub fn new(sr: usize, window_size: usize, n_chroma: usize, base_c: bool) -> Self {
         Self {
             sr,
@@ -93,13 +100,11 @@ where
     /// + `window_size` - window size used for the spectrogram
     /// + `sr` - sample rate
     /// + `base_c` - flag indicating wether the scales starts at A or C
-    fn apply_filter(&self, s: &Array2<F>) -> Array2<F> {
+    fn apply_filter_in_place(&self, spectra: &mut Array2<F>) -> Array2<F> {
         let chroma_fb = self.create_filter();
-        // We clone here to not break the spectrogram on the client side
-        let s_clone = s.clone().mapv_into(|x| x * x);
 
         // Apply chroma: (chroma, freq) @ (freq, time)
-        chroma_fb.dot(&s_clone)
+        chroma_fb.dot(spectra)
     }
 }
 
@@ -109,6 +114,12 @@ pub struct MelFilter {
     n_mel: usize,
 }
 impl MelFilter {
+    /// Sets up mel spectrogram parameters
+    /// # Arguments
+    ///
+    /// + `sr` - sample rate
+    /// + `window_size` - window size used for the spectrogram
+    /// + `n_mel` - number of mel bins
     pub fn new(sr: usize, window_size: usize, n_mel: usize) -> Self {
         Self {
             sr,
@@ -121,14 +132,17 @@ impl<F: 'static> Filter<F> for MelFilter
 where
     F: Float + Euclid + Send + Sync + Mul + MulAssign + ScalarOperand,
 {
-    fn apply_filter(&self, spectra: &Array2<F>) -> Array2<F> {
+    /// Returns the mel spectrogram for the given spectrogram
+    /// # Arguments
+    ///
+    /// + `spectra` - the spectrogram
+    fn apply_filter_in_place(&self, spectra: &mut Array2<F>) -> Array2<F> {
         let mel_filter: Array2<F> = self.create_filter();
         // S shape -> f x t
         // filter shape -> m x f
         // mel spec shape -> m x t
         // result: m x f dot f x t
-        let spectra_clone = spectra.clone();
-        mel_filter.dot(&spectra_clone)
+        mel_filter.dot(spectra)
     }
     fn create_filter(&self) -> Array2<F> {
         let f_max: F = F::from(self.sr).unwrap() / F::from(2.0).unwrap();
