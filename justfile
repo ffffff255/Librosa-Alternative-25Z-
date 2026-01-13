@@ -28,3 +28,4 @@ clean-caches:
 clean-all:
     just clean
     just clean-caches
+    cargo update
