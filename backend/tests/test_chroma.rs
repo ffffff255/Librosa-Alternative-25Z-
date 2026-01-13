@@ -43,10 +43,10 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
         .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
-    let cf = ChromaFilter::<f64>::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
+    let cf = ChromaFilter::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
     spectra.mapv(|x| x * x);
     // Chroma filter
-    let chroma = cf.apply_filter_in_place(&mut spectra);
+    let chroma = cf.apply_filter(&mut spectra);
 
     // Average over time
     let chroma_mean = chroma.mean_axis(Axis(1)).unwrap();

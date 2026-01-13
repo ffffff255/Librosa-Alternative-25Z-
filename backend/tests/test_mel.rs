@@ -18,7 +18,7 @@ fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
         .reversed_axes();
 
     let mf = MelFilter::new(samples_info.sample_rate as usize, n_fft, n_mel);
-    let mel_spec = mf.apply_filter_in_place(&mut spectra);
+    let mel_spec = mf.apply_filter(&mut spectra);
 
     let mel_mean = mel_spec.mean_axis(Axis(1)).unwrap();
     let (max_bin, _) = mel_mean
@@ -90,7 +90,7 @@ fn mel_handles_small_fft() {
 
     let mut spec = spectra.clone();
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
-    let mel = mf.apply_filter_in_place(&mut spec);
+    let mel = mf.apply_filter(&mut spec);
     assert_eq!(mel.nrows(), n_mel);
 }
 
@@ -114,7 +114,7 @@ fn mel_n_mel_zero_returns_empty() {
     assert_eq!(fb.nrows(), 0);
 
     let mut spec = spectra.clone();
-    let mel = mf.apply_filter_in_place(&mut spec);
+    let mel = mf.apply_filter(&mut spec);
     assert_eq!(mel.nrows(), 0);
 }
 
@@ -153,7 +153,7 @@ fn mel_handles_dc_input_and_nan() {
     // Ensure DC input produces some non-zero mel energy and finite values
     let mut spec_clone = spectra.clone();
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
-    let mel = mf.apply_filter_in_place(&mut spec_clone);
+    let mel = mf.apply_filter(&mut spec_clone);
     let mel_mean = mel.mean_axis(Axis(1)).unwrap();
     assert!(mel_mean.iter().any(|v| v.is_finite()));
     assert!(mel_mean.iter().any(|v| *v > 0.0));
@@ -163,6 +163,6 @@ fn mel_handles_dc_input_and_nan() {
     spectra_with_nan[[0, 0]] = f64::NAN;
     // convert to mutable generic type for the filter
     let mut spectra_generic = spectra_with_nan.mapv_into(|x| x);
-    let mel_nan = mf.apply_filter_in_place(&mut spectra_generic);
+    let mel_nan = mf.apply_filter(&mut spectra_generic);
     assert!(mel_nan.iter().any(|v| !v.is_finite()));
 }

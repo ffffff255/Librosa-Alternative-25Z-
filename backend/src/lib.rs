@@ -2,6 +2,13 @@ use pyo3::pymodule;
 pub mod fft;
 pub mod io;
 pub mod utils;
+
+#[cfg(feature = "f32")]
+pub type Real = f32;
+
+#[cfg(not(feature = "f32"))] // default
+pub type Real = f64;
+
 #[pymodule]
 pub mod backend {
     use numpy::{Ix2, PyArray, PyArrayMethods};
@@ -92,14 +99,10 @@ pub mod backend {
         sr: usize,
         base_c: bool,
     ) -> Py<PyArray<f64, Ix2>> {
-        let cf = ChromaFilter::<f64>::new(sr, n_fft, n_chroma, base_c);
+        let cf = ChromaFilter::new(sr, n_fft, n_chroma, base_c);
 
         // Clone since we don't want to modify the users spectrogram
-        PyArray::from_owned_array(
-            py,
-            cf.apply_filter_in_place(&mut s.to_owned_array().clone()),
-        )
-        .unbind()
+        PyArray::from_owned_array(py, cf.apply_filter(&mut s.to_owned_array().clone())).unbind()
     }
     #[gen_stub_pyfunction]
     #[pyfunction(name = "create_mel_fft")]
@@ -114,7 +117,7 @@ pub mod backend {
         PyArray::from_owned_array(
             py,
             // Clone since we don't want to modify the users spectrogram
-            cf.apply_filter_in_place(&mut s.to_owned_array().clone()),
+            cf.apply_filter(&mut s.to_owned_array().clone()),
         )
         .unbind()
     }
