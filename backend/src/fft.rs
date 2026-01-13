@@ -5,7 +5,7 @@ use ndarray::{Array2, ArrayView1, Axis, s};
 use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
 use rustfft::{FftPlanner, num_complex::Complex};
 use std::f64::consts::PI;
-type Cf64 = Complex<f64>;
+type ComplexReal = Complex<Real>;
 use ndarray::Array1;
 use ndarray::prelude::*;
 
@@ -146,7 +146,7 @@ impl Filter for MelFilter {
 /// # Arguments
 /// + `buffer` - the buffer to apply the window function to
 /// + `window_size` - the window size to use
-fn apply_hann_window(buffer: &mut [Cf64], window_size: &f64) {
+fn apply_hann_window(buffer: &mut [ComplexReal], window_size: &f64) {
     buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
         let hanning_val = (idx as f64 * PI / (window_size - 1.0)).sin().powf(2.0);
         *v *= hanning_val;
@@ -156,7 +156,7 @@ fn apply_hann_window(buffer: &mut [Cf64], window_size: &f64) {
 /// Calculates the magnitude for each value in a buffer, replacing the original value
 /// # Arguments
 /// + `buffer` - the buffer to perform the calculation for
-fn convert_complex_to_magnitude(buffer: &mut [Cf64]) {
+fn convert_complex_to_magnitude(buffer: &mut [ComplexReal]) {
     buffer.par_iter_mut().for_each(|v| {
         let temporary = v.re.powf(2.0) + v.im.powf(2.0);
         v.re = temporary.sqrt();
@@ -180,7 +180,7 @@ pub fn create_spectrogram(
     let fft = planner.plan_fft_forward(window_size);
 
     let row_amount = samples_info.samples.len() / hop_size;
-    let mut spectrogram_vector = Array2::<Cf64>::zeros((row_amount, window_size));
+    let mut spectrogram_vector = Array2::<ComplexReal>::zeros((row_amount, window_size));
 
     // FIXME I'm pretty sure we can paralelize this but i'm not sure how
     samples_info
