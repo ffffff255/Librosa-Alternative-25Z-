@@ -194,8 +194,10 @@ pub fn create_spectrogram(
             fft.process(buffer.as_slice_mut().unwrap());
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });
-
-    spectrogram_vector.mapv(|v| v.re)
+    spectrogram_vector
+        .mapv(|v| v.re)
+        .slice(s![.., 0..=window_size / 2])
+        .to_owned()
 }
 
 fn calculate_octave_space_distance(

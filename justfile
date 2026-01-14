@@ -9,7 +9,7 @@ build-whole:
     just build-backend
     uv build
 test-backend:
-    cargo test --manifest-path backend/Cargo.toml
+    cargo test --manifest-path backend/Cargo.toml --release --no-default-features
 [working-directory: 'frontend']
 test-frontend:
     uv run pytest

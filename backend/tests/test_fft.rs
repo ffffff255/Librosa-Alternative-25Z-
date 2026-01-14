@@ -2,7 +2,7 @@ use backend::{
     fft::create_spectrogram,
     io::{SamplesInfo, load_file},
 };
-use ndarray::{Axis, s};
+use ndarray::Axis;
 use rustfft::num_complex::Complex;
 
 #[test]
@@ -28,6 +28,7 @@ fn test_fft_with_single_tone_file(
 ) {
     let mut samples_info = load_file(filename).unwrap();
     let result = create_spectrogram(&mut samples_info, window_size, hopsize);
+    println!("{:?}", result.shape());
     // Ignore the last one since it isnt exactly a valid fragment
     result
         .axis_iter(ndarray::Axis(0))
@@ -35,7 +36,6 @@ fn test_fft_with_single_tone_file(
         .for_each(|frame| {
             // Using only half of the values, since the values are almost mirrored
             let (idx, _) = frame
-                .slice(s![0..hopsize])
                 .into_iter()
                 .enumerate()
                 .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap())
@@ -67,4 +67,11 @@ fn test_fft_with_file_260() {
     let window_size = 16384;
     let hopsize = window_size / 2;
     test_fft_with_single_tone_file("../testfiles/260hz.wav", window_size, hopsize, 260.0);
+}
+#[test]
+fn test_fft_with_file_20000() {
+    // The file is a 440hz tone, so the most energy should be around there
+    let window_size = 16384;
+    let hopsize = window_size / 2;
+    test_fft_with_single_tone_file("../testfiles/20000hz.wav", window_size, hopsize, 20000.0);
 }

@@ -1,4 +1,4 @@
-use backend::backend::stub_info;
+use backend::python::backend::stub_info;
 use pyo3_stub_gen::Result;
 
 fn main() -> Result<()> {

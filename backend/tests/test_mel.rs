@@ -13,7 +13,6 @@ fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
     let mut samples_info = load_file(filename).unwrap();
     let hop_size = n_fft / 2;
     let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
-        .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
 
