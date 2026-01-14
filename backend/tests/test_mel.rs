@@ -12,9 +12,7 @@ use std::f64;
 fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
     let mut samples_info = load_file(filename).unwrap();
     let hop_size = n_fft / 2;
-    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
-        .to_owned()
-        .reversed_axes();
+    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
 
     let mf = MelFilter::new(samples_info.sample_rate as usize, n_fft, n_mel);
     let mel_spec = mf.apply_filter(&mut spectra);
@@ -82,10 +80,7 @@ fn mel_handles_small_fft() {
         sample_rate: 8000,
     };
     let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop)
-        .slice(s![.., 0..=n_fft / 2])
-        .to_owned()
-        .reversed_axes();
+    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
 
     let mut spec = spectra.clone();
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
@@ -103,10 +98,7 @@ fn mel_n_mel_zero_returns_empty() {
         sample_rate: 44100,
     };
     let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop)
-        .slice(s![.., 0..=n_fft / 2])
-        .to_owned()
-        .reversed_axes();
+    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
 
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
     let fb: Array2<f64> = mf.create_filter();
@@ -144,15 +136,11 @@ fn mel_handles_dc_input_and_nan() {
         sample_rate: 44100,
     };
     let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop)
-        .slice(s![.., 0..=n_fft / 2])
-        .to_owned()
-        .reversed_axes();
+    let mut spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
 
     // Ensure DC input produces some non-zero mel energy and finite values
-    let mut spec_clone = spectra.clone();
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
-    let mel = mf.apply_filter(&mut spec_clone);
+    let mel = mf.apply_filter(&mut spectra);
     let mel_mean = mel.mean_axis(Axis(1)).unwrap();
     assert!(mel_mean.iter().any(|v| v.is_finite()));
     assert!(mel_mean.iter().any(|v| *v > 0.0));

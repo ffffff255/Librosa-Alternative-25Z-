@@ -44,9 +44,7 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     let n_chroma = 12;
     let n_fft = 4096;
     let hop_size = n_fft / 2;
-    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
-        .to_owned()
-        .reversed_axes();
+    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
     let cf = ChromaFilter::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
     spectra.mapv(|x| x * x);
     // Chroma filter

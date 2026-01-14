@@ -31,10 +31,9 @@ fn test_fft_with_single_tone_file(
     println!("{:?}", result.shape());
     // Ignore the last one since it isnt exactly a valid fragment
     result
-        .axis_iter(ndarray::Axis(0))
-        .take(result.len_of(Axis(0)) - 1)
+        .axis_iter(ndarray::Axis(1))
+        .take(result.len_of(Axis(1)) - 1)
         .for_each(|frame| {
-            // Using only half of the values, since the values are almost mirrored
             let (idx, _) = frame
                 .into_iter()
                 .enumerate()

@@ -198,6 +198,7 @@ pub fn create_spectrogram(
         .mapv(|v| v.re)
         .slice(s![.., 0..=window_size / 2])
         .to_owned()
+        .reversed_axes()
 }
 
 fn calculate_octave_space_distance(
