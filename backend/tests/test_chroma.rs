@@ -2,11 +2,10 @@ use backend::{
     fft::{ChromaFilter, Filter, create_spectrogram},
     io::load_file,
 };
-use ndarray::s;
-
 // Note bins in base C
 const C_NOTE: usize = 0;
 const A_NOTE: usize = 9;
+const DS_NOTE: usize = 3;
 
 #[test]
 fn chroma_detects_a440() {
@@ -30,6 +29,12 @@ fn chroma_detects_a260_base_c() {
     let max_bin = max_bin_of_wave("../testfiles/260hz.wav", true);
     assert_eq!(max_bin, C_NOTE);
 }
+#[test]
+fn chroma_detects_20khz_base_c() {
+    let max_bin = max_bin_of_wave("../testfiles/20000hz.wav", true);
+    // Technically above the 8th octave, but should be detected as D#
+    assert_eq!(max_bin, DS_NOTE);
+}
 
 /// Utility function do make a non-full chromagram and get it's max bin
 /// It only makes sense for single frequency files since that note should be dominant
@@ -40,7 +45,6 @@ fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     let n_fft = 4096;
     let hop_size = n_fft / 2;
     let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size)
-        .slice(s![.., 0..=n_fft / 2])
         .to_owned()
         .reversed_axes();
     let cf = ChromaFilter::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
