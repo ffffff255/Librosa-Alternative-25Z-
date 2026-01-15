@@ -11,7 +11,7 @@ use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
 pub trait Filter {
-    fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real>;
+    fn apply_filter(&self, spectra: &ArrayView2<Real>) -> Array2<Real>;
     fn create_filter(&self) -> Array2<Real>;
 }
 pub struct ChromaFilter {
@@ -85,7 +85,7 @@ impl Filter for ChromaFilter {
     /// # Returns
     ///
     /// A 2D array representing the chromagram
-    fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real> {
+    fn apply_filter(&self, spectra: &ArrayView2<Real>) -> Array2<Real> {
         let chroma_fb = self.create_filter();
 
         // Apply chroma: (chroma, freq) @ (freq, time)
@@ -124,7 +124,7 @@ impl Filter for MelFilter {
     /// # Returns
     ///
     /// A 2D array representing the mel spectrogram
-    fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real> {
+    fn apply_filter(&self, spectra: &ArrayView2<Real>) -> Array2<Real> {
         let mel_filter: Array2<Real> = self.create_filter();
         // S shape -> f x t
         // filter shape -> m x f
@@ -217,10 +217,10 @@ pub fn create_spectrogram(
             fft.process(buffer.as_slice_mut().unwrap());
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });
+    spectrogram_vector.reverse_axes();
     spectrogram_vector
-        .slice(s![.., 0..=window_size / 2])
+        .slice(s![0..=window_size / 2, ..])
         .mapv(|v| v.re)
-        .reversed_axes()
 }
 
 fn calculate_octave_space_distance(

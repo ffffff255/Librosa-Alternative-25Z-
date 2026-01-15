@@ -12,10 +12,10 @@ use std::f64;
 fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
     let mut samples_info = load_file(filename).unwrap();
     let hop_size = n_fft / 2;
-    let mut spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
+    let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
 
     let mf = MelFilter::new(samples_info.sample_rate as usize, n_fft, n_mel);
-    let mel_spec = mf.apply_filter(&mut spectra);
+    let mel_spec = mf.apply_filter(&spectra.view());
 
     let mel_mean = mel_spec.mean_axis(Axis(1)).unwrap();
     let (max_bin, _) = mel_mean
@@ -82,9 +82,9 @@ fn mel_handles_small_fft() {
     let hop = n_fft / 2;
     let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
 
-    let mut spec = spectra.clone();
+    let spec = spectra.clone();
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
-    let mel = mf.apply_filter(&mut spec);
+    let mel = mf.apply_filter(&spec.view());
     assert_eq!(mel.nrows(), n_mel);
 }
 
@@ -104,8 +104,8 @@ fn mel_n_mel_zero_returns_empty() {
     let fb: Array2<f64> = mf.create_filter();
     assert_eq!(fb.nrows(), 0);
 
-    let mut spec = spectra.clone();
-    let mel = mf.apply_filter(&mut spec);
+    let spec = spectra.clone();
+    let mel = mf.apply_filter(&spec.view());
     assert_eq!(mel.nrows(), 0);
 }
 
@@ -136,11 +136,11 @@ fn mel_handles_dc_input_and_nan() {
         sample_rate: 44100,
     };
     let hop = n_fft / 2;
-    let mut spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
+    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
 
     // Ensure DC input produces some non-zero mel energy and finite values
     let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
-    let mel = mf.apply_filter(&mut spectra);
+    let mel = mf.apply_filter(&spectra.view());
     let mel_mean = mel.mean_axis(Axis(1)).unwrap();
     assert!(mel_mean.iter().any(|v| v.is_finite()));
     assert!(mel_mean.iter().any(|v| *v > 0.0));
@@ -149,7 +149,7 @@ fn mel_handles_dc_input_and_nan() {
     let mut spectra_with_nan: Array2<f64> = spectra.mapv(|x| x as f64);
     spectra_with_nan[[0, 0]] = f64::NAN;
     // convert to mutable generic type for the filter
-    let mut spectra_generic = spectra_with_nan.mapv_into(|x| x);
-    let mel_nan = mf.apply_filter(&mut spectra_generic);
+    let spectra_generic = spectra_with_nan.mapv_into(|x| x);
+    let mel_nan = mf.apply_filter(&spectra_generic.view());
     assert!(mel_nan.iter().any(|v| !v.is_finite()));
 }

@@ -99,7 +99,7 @@ pub mod backend {
         let cf = ChromaFilter::new(sr, n_fft, n_chroma, base_c);
 
         // Clone since we don't want to modify the users spectrogram
-        PyArray::from_owned_array(py, cf.apply_filter(&mut s.to_owned_array().clone())).unbind()
+        PyArray::from_owned_array(py, cf.apply_filter(&s.readonly().as_array())).unbind()
     }
     #[gen_stub_pyfunction]
     #[pyfunction(name = "create_mel_fft")]
@@ -114,7 +114,7 @@ pub mod backend {
         PyArray::from_owned_array(
             py,
             // Clone since we don't want to modify the users spectrogram
-            cf.apply_filter(&mut s.to_owned_array().clone()),
+            cf.apply_filter(&s.readonly().as_array()),
         )
         .unbind()
     }
