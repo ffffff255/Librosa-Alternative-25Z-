@@ -17,6 +17,7 @@ pub mod backend {
     };
     #[gen_stub_pyclass]
     #[pyclass]
+    #[derive(Clone, Copy)]
     pub struct LocalComplex {
         pub re: Real,
         pub im: Real,
@@ -47,6 +48,19 @@ pub mod backend {
             }
         }
     }
+    impl From<Real> for LocalComplex {
+        fn from(value: Real) -> Self {
+            Self { re: value, im: 0.0 }
+        }
+    }
+    impl From<&Real> for LocalComplex {
+        fn from(value: &Real) -> Self {
+            Self {
+                re: *value,
+                im: 0.0,
+            }
+        }
+    }
     #[gen_stub_pyfunction]
     #[pyfunction(name = "load_file")]
     pub fn load_file_python_wrapper(path: String) -> PyResult<(Vec<LocalComplex>, u32)> {
@@ -66,16 +80,7 @@ pub mod backend {
         hop_size: usize,
     ) -> Py<PyArray<Real, Ix2>> {
         let mut samples_info = SamplesInfo {
-            samples: samples
-                .iter()
-                .map(|v| {
-                    let complex_real = v.borrow(py);
-                    Complex {
-                        re: complex_real.re,
-                        im: complex_real.im,
-                    }
-                })
-                .collect(),
+            samples: samples.iter().map(|v| (*v.borrow(py)).into()).collect(),
             sample_rate,
         };
         let spec = create_spectrogram(&mut samples_info, window_size, hop_size);
