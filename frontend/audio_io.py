@@ -13,6 +13,7 @@ def load_file(
     :param filepath: Path to the audio file to load.
     :type filepath: str
     :return: Tuple of (samples, sample_rate), or None if loading fails.
-    :rtype: tuple[Sequence[backend.LocalComplex], int] | None  # noqa: E501
+    :rtype: tuple[Sequence[backend.LocalComplex], int]
+    | None
     """
     return backend.load_file(filepath)
