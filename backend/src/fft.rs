@@ -27,6 +27,9 @@ impl ChromaFilter {
     /// + `n_chroma` - number of chroma bins
     /// + `window_size` - window size used for the spectrogram
     /// + `base_c` - flag indicating wether the scales starts at A or C
+    /// # Returns
+    ///
+    /// A new `ChromaFilter` instance
     pub fn new(sr: usize, window_size: usize, n_chroma: usize, base_c: bool) -> Self {
         Self {
             sr,
@@ -40,6 +43,9 @@ impl ChromaFilter {
 }
 impl Filter for ChromaFilter {
     /// Creates the filterbank for a spectrogram with given parameters
+    /// # Returns
+    ///
+    /// A 2D array representing the chroma filterbank
     fn create_filter(&self) -> Array2<Real> {
         // TODO clean this up a bit
         let n_freqs = 1 + self.window_size / 2;
@@ -74,6 +80,9 @@ impl Filter for ChromaFilter {
     /// # Arguments
     ///
     /// + `spectra` - the spectrogram
+    /// # Returns
+    ///
+    /// A 2D array representing the chromagram
     fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real> {
         let chroma_fb = self.create_filter();
 
@@ -94,6 +103,9 @@ impl MelFilter {
     /// + `sr` - sample rate
     /// + `window_size` - window size used for the spectrogram
     /// + `n_mel` - number of mel bins
+    /// # Returns
+    ///
+    /// A new `MelFilter` instance
     pub fn new(sr: usize, window_size: usize, n_mel: usize) -> Self {
         Self {
             sr,
@@ -107,6 +119,9 @@ impl Filter for MelFilter {
     /// # Arguments
     ///
     /// + `spectra` - the spectrogram
+    /// # Returns
+    ///
+    /// A 2D array representing the mel spectrogram
     fn apply_filter(&self, spectra: &mut Array2<Real>) -> Array2<Real> {
         let mel_filter: Array2<Real> = self.create_filter();
         // S shape -> f x t
@@ -115,6 +130,10 @@ impl Filter for MelFilter {
         // result: m x f dot f x t
         mel_filter.dot(spectra)
     }
+    /// Creates the mel-scale filterbank
+    /// # Returns
+    ///
+    /// A 2D array representing the mel filterbank weights
     fn create_filter(&self) -> Array2<Real> {
         let srf = self.sr as Real;
         let f_max = srf / 2.0;
@@ -169,6 +188,9 @@ fn convert_complex_to_magnitude(buffer: &mut [ComplexReal]) {
 /// + `samples_info` - Sample buffer and sample rate
 /// + `window_size` - Determines the window size for fft, typically 512 or 1024
 /// + `hop_size` - Determines the window size for fft, typically half or 1/4 of window size
+/// # Returns
+///
+/// A 2D array representing the spectrogram with shape (time_frames, frequency_bins)
 pub fn create_spectrogram(
     samples_info: &mut SamplesInfo,
     window_size: usize,

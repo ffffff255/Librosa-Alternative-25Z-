@@ -2,6 +2,10 @@ use crate::Real;
 use ndarray::Array1;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
+const MEL_FREQUENCY_SCALE_FACTOR: Real = 2595.0;
+const MEL_FREQUENCY_REF_POINT: Real = 700.0;
+const C4_FREQUENCY: Real = 440.0;
+
 /// Creates a mapping from frequency to octave
 /// # Arguments
 ///
@@ -15,7 +19,7 @@ pub fn hz_to_octs(
 ) -> Array1<Real> {
     let bins_f = bins_per_octave as Real;
     // Calculate the base frequency (C0 is roughly 16.35Hz, but we follow Librosa's tuning logic)
-    let a440 = 440.0 * (2.0 as Real).powf(tuning / bins_f);
+    let a440 = C4_FREQUENCY * (2.0 as Real).powf(tuning / bins_f);
     let base_freq = a440 / 16.0;
 
     // Use a small epsilon to avoid log2(0.0)
@@ -51,7 +55,7 @@ pub fn mel_freq(n_mel: usize, f_max: Real) -> Array1<Real> {
 }
 
 pub fn hz_to_mel(freq: Real) -> Real {
-    2595.0 * (1.0 + freq / 700.0).log10()
+    MEL_FREQUENCY_SCALE_FACTOR * (1.0 + freq / MEL_FREQUENCY_REF_POINT).log10()
 }
 
 pub fn hz_to_mel_array(freqs: &mut ndarray::Array1<f64>) -> Array1<f64> {
@@ -59,7 +63,7 @@ pub fn hz_to_mel_array(freqs: &mut ndarray::Array1<f64>) -> Array1<f64> {
 }
 
 pub fn mel_to_hz(mel: Real) -> Real {
-    700.0 * ((10.0 as Real).powf(mel / 2595.0) - 1.0)
+    MEL_FREQUENCY_REF_POINT * ((10.0 as Real).powf(mel / MEL_FREQUENCY_SCALE_FACTOR) - 1.0)
 }
 
 pub fn mel_to_hz_array(mels: &mut ndarray::Array1<Real>) -> Array1<Real> {

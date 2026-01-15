@@ -28,4 +28,4 @@ clean-caches:
 clean-all:
     just clean
     just clean-caches
-    cargo update
+    cargo update --manifest-path backend/Cargo.toml
