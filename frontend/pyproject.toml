@@ -11,9 +11,4 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = [
-    "ruff>=0.14.11",
-]
-# [build-system]
-# requires = ["maturin>=1.1,<2.0"]
-# build-backend = "maturin"
+dev = ["ruff>=0.14.11"]
