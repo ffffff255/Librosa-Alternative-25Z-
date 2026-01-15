@@ -6,10 +6,11 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 import os
+from pathlib import Path
 import sys
 
 project = "librosa-alternative"
-copyright = "2025, Jakub Sikorski, Filip Fijałkowski"
+copyright = "2025-2026, Jakub Sikorski, Filip Fijałkowski"
 author = "Jakub Sikorski, Filip Fijałkowski"
 
 # -- General configuration ---------------------------------------------------
@@ -34,3 +35,4 @@ html_static_path = ["_static"]
 
 
 sys.path.insert(0, os.path.abspath(".."))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

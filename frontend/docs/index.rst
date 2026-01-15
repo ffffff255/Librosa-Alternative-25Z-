@@ -17,3 +17,5 @@ documentation for details.
    
    main
    visualization
+   audio_io
+   features
