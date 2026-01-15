@@ -4,7 +4,9 @@ use crate::{ComplexReal, Real};
 use ndarray::Array1;
 use ndarray::prelude::*;
 use ndarray::{Array2, ArrayView1, Axis, s};
-use rayon::iter::{IndexedParallelIterator, IntoParallelRefMutIterator, ParallelIterator};
+use rayon::iter::{
+    IndexedParallelIterator, IntoParallelIterator, IntoParallelRefMutIterator, ParallelIterator,
+};
 use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
@@ -143,20 +145,19 @@ impl Filter for MelFilter {
         let ramps = Array2::from_shape_fn((mel_freqs.len(), fft_freqs.len()), |(i, j)| {
             mel_freqs[i] - fft_freqs[j]
         });
-        let mut weights = Array2::zeros((self.n_mel, 1 + self.window_size / 2));
-        for i in 0..self.n_mel {
-            let lower = -ramps.index_axis(Axis(0), i).to_owned() / f_diffs[i];
-            let upper = ramps.index_axis(Axis(0), i + 2).to_owned() / f_diffs[i + 1];
-            let mut row = weights.slice_mut(s![i, ..]);
-            row.assign(&ArrayView::from(
-                &lower
+        let data: Vec<Real> = (0..self.n_mel)
+            .into_par_iter()
+            .flat_map(|i: usize| {
+                let lower = ramps.index_axis(Axis(0), i);
+                let upper = ramps.index_axis(Axis(0), i + 2);
+                lower
                     .iter()
                     .zip(upper.iter())
-                    .map(|(&l, &u)| (0.0 as Real).max(l.min(u)))
-                    .collect::<Vec<_>>(),
-            ));
-        }
-        weights
+                    .map(|(&l, &u)| (0.0 as Real).max((-l / f_diffs[i]).min(u / f_diffs[i + 1])))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        Array2::from_shape_vec((self.n_mel, 1 + self.window_size / 2), data).unwrap()
     }
 }
 
@@ -217,9 +218,8 @@ pub fn create_spectrogram(
             convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
         });
     spectrogram_vector
-        .mapv(|v| v.re)
         .slice(s![.., 0..=window_size / 2])
-        .to_owned()
+        .mapv(|v| v.re)
         .reversed_axes()
 }
 

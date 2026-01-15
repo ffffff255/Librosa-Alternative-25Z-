@@ -2,6 +2,8 @@ import backend
 import matplotlib.pyplot as plt
 import numpy as np
 import sys
+import features
+import audio_io
 
 
 def visualize():
@@ -81,9 +83,41 @@ def visualize_chroma():
     print(time_s)
 
 
+def visualize_mel():
+    """Incredibly basic visualization"""
+    filename = sys.argv[1]
+    load_result = audio_io.load_file(filename)
+    if load_result is None:
+        return
+    samples, sample_rate = load_result
+    nfft = 2**12
+    hop_size = nfft // 2
+    spec = features.create_spectrogram(samples, sample_rate, nfft, hop_size)
+
+    mel = features.create_mel_spectrogram(spec, 40, nfft, sample_rate)
+    Dt = hop_size / sample_rate
+    time_s = spec.shape[1] * Dt
+    max_f = sample_rate // 2
+    Df = max_f / spec.shape[0]
+    fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
+    im = ax.imshow(
+        mel,
+        origin="lower",
+        aspect="auto",
+        cmap="inferno",
+        extent=(0, time_s, -0.5 * Df, max_f - 0.5 * Df),
+    )
+    fig.colorbar(im, label="Amplitude [dB]")
+    ax.set_xlabel("Time [s]")
+    ax.set_ylabel("Frequency [Hz]")
+    plt.show()
+    fig.savefig("spectrogram.png")
+    print(time_s)
+
+
 def main():
     """Command line arguments: main.py [audio file path]"""
-    visualize()
+    visualize_mel()
 
 
 if __name__ == "__main__":
