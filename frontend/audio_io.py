@@ -10,10 +10,9 @@ def load_file(
     Loads audio data from the specified file path and returns the samples
     as a sequence of complex numbers.
 
-    Args:
-        filepath: Path to the audio file to load.
-
-    Returns:
-        A sequence of LocalComplex samples, or None if loading fails.
+    :param filepath: Path to the audio file to load.
+    :type filepath: str
+    :return: Tuple of (samples, sample_rate), or None if loading fails.
+    :rtype: tuple[Sequence[backend.LocalComplex], int] | None
     """
     return backend.load_file(filepath)

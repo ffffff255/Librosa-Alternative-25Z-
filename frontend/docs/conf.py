@@ -18,9 +18,15 @@ author = "Jakub Sikorski, Filip Fijałkowski"
 
 extensions = [
     "sphinx.ext.autodoc",
-    # "sphinx.ext.napoleon",  # Google/NumPy-style docstrings
-    # "sphinx_autodoc_typehints",  # Type hints → docs
+    "sphinx.ext.napoleon",  # Google/NumPy-style docstrings
+    "sphinx.ext.autodoc",
 ]
+
+# Napoleon configuration
+napoleon_google_docstring = True
+napoleon_numpy_docstring = False
+napoleon_include_private_with_doc = False
+napoleon_include_special_with_doc = False
 
 
 templates_path = ["_templates"]
