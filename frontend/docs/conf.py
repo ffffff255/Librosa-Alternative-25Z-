@@ -39,6 +39,12 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 html_theme = "alabaster"
 html_static_path = ["_static"]
 
+# Alabaster theme options for wider content
+html_theme_options = {
+    "page_width": "1400px",
+    "sidebar_width": "250px",
+}
+
 
 sys.path.insert(0, os.path.abspath(".."))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

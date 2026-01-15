@@ -14,6 +14,6 @@ def load_file(
     :type filepath: str
     :return: Tuple of (samples, sample_rate), or None if loading fails.
     :rtype: tuple[Sequence[backend.LocalComplex], int]
-    | None
+      | None
     """
     return backend.load_file(filepath)

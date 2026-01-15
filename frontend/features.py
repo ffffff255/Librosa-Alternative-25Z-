@@ -44,8 +44,8 @@ def create_mel_spectrogram(
     perception of pitch.
 
     :param spectra: 2D spectrogram array with shape
-    (time_frames, frequency_bins).
-    :type spectra: ndarray[tuple[int, int], dtype[float64]]  #
+      (time_frames, frequency_bins).
+    :type spectra: ndarray[tuple[int, int], dtype[float64]]
     :param n_mel: Number of mel bands to generate.
     :type n_mel: int
     :param n_fft: FFT size used to compute the input spectrogram.
