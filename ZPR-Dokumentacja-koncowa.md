@@ -27,5 +27,5 @@ Całą funkcjonalność założoną w dokumentacji wstępnej udało się zrealiz
 ## Co się zmieniło względem planowanego rozwiązanaia
 
 ## Czym się możemy pochwalić:
-+ Nasza biblioteka generuje wykresy 8-10x szybciej niż `librosa`
++ Nasza biblioteka generuje wykresy 2-3x szybciej niż `librosa`
 + Przy surowym liczeniu spektrogramów/chromagramów wyniki bardzo zależą od maszyny testowej i jej obciążenia, które nieproporcjonalnie wpływa na nasz ,mocno zrównoleglony przy pomocy pakietu `rayon`, kod, ale zazwyczaj różnica między naszą biblioteką, a pakietem `librosa` jest rzędu mniejszego niż 0.1s
