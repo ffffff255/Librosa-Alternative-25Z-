@@ -165,7 +165,7 @@ impl Filter for MelFilter {
 /// # Arguments
 /// + `buffer` - the buffer to apply the window function to
 /// + `window_size` - the window size to use
-fn apply_hann_window(buffer: &mut [ComplexReal], window_size: &Real) {
+fn apply_hann_window(buffer: &mut [ComplexReal], window_size: Real) {
     buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
         let hanning_val = (idx as Real * PI / (window_size - 1.0)).sin().powf(2.0);
         *v *= hanning_val;
@@ -213,9 +213,10 @@ pub fn create_spectrogram(
         .for_each(|(idx, f)| {
             let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
             buffer.assign(&ArrayView1::from(&f));
-            apply_hann_window(buffer.as_slice_mut().unwrap(), &(window_size as Real));
-            fft.process(buffer.as_slice_mut().unwrap());
-            convert_complex_to_magnitude(buffer.as_slice_mut().unwrap());
+            let buffer_slice = buffer.as_slice_mut().unwrap();
+            apply_hann_window(buffer_slice, window_size as Real);
+            fft.process(buffer_slice);
+            convert_complex_to_magnitude(buffer_slice);
         });
     spectrogram_vector.reverse_axes();
     spectrogram_vector
