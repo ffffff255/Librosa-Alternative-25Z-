@@ -33,7 +33,9 @@ def _frames_to_samples(
     return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
 
 
-def _samples_to_time(sample_id: NDArray[np.int_], sr: float) -> NDArray[np.float64]:
+def _samples_to_time(
+        sample_id: NDArray[np.int_], sr: float
+        ) -> NDArray[np.float64]:
     """
     Convert sample indices to time in seconds.
 
