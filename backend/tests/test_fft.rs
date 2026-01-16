@@ -2,22 +2,15 @@ use librosa_alternative_backend::{
     fft::create_spectrogram,
     io::{SamplesInfo, load_file},
 };
-use ndarray::Axis;
-use rustfft::num_complex::Complex;
+use ndarray::{Array1, Axis};
 
 #[test]
 fn test_fft_result() {
-    let mut samples_info = SamplesInfo {
-        samples: vec![
-            Complex {
-                re: 10.0,
-                im: 0.0f64
-            };
-            16
-        ],
+    let samples_info = SamplesInfo {
+        samples: vec![10.0; 2048],
         sample_rate: 44100,
     };
-    create_spectrogram(&mut samples_info, 1024, 512);
+    create_spectrogram(&Array1::from_vec(samples_info.samples).view(), 1024, 512);
 }
 
 fn test_fft_with_single_tone_file(
@@ -26,8 +19,12 @@ fn test_fft_with_single_tone_file(
     hopsize: usize,
     expected_frequency: f64,
 ) {
-    let mut samples_info = load_file(filename).unwrap();
-    let result = create_spectrogram(&mut samples_info, window_size, hopsize);
+    let samples_info = load_file(filename).unwrap();
+    let result = create_spectrogram(
+        &Array1::from_vec(samples_info.samples).view(),
+        window_size,
+        hopsize,
+    );
     println!("{:?}", result.shape());
     // Ignore the last one since it isnt exactly a valid fragment
     result

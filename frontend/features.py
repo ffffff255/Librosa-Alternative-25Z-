@@ -5,7 +5,7 @@ from ._backend import librosa_alternative_backend as backend  # type: ignore
 
 
 def create_spectrogram(
-    samples: Sequence[backend.LocalComplex],
+    samples: Sequence[float64],
     sample_rate: int,
     window_size: int,
     hop_size: int,

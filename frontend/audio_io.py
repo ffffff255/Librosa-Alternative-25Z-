@@ -1,4 +1,5 @@
 from typing import Sequence
+from numpy import float64, ndarray, dtype
 from ._backend import (
     librosa_alternative_backend as backend,  # type: ignore
 )
@@ -6,7 +7,7 @@ from ._backend import (
 
 def load_file(
     filepath: str,
-) -> tuple[Sequence[backend.LocalComplex], int] | None:
+) -> tuple[Sequence[float64], int] | None:
     """Load audio samples from a file.
 
     Loads audio data from the specified file path and returns the samples

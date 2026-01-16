@@ -1,18 +1,21 @@
-use librosa_alternative_backend::io::SamplesInfo;
 use librosa_alternative_backend::{
     fft::{Filter, MelFilter, create_spectrogram},
     io::load_file,
     utils::mel_freq,
 };
-use ndarray::Array2;
+use ndarray::{Array1, Array2};
 use ndarray::{Axis, s};
-use rustfft::num_complex::Complex;
 use std::f64;
 
 fn max_mel_bin_of_wave(filename: &str, n_mel: usize, n_fft: usize) -> usize {
-    let mut samples_info = load_file(filename).unwrap();
+    let samples_info = load_file(filename).unwrap();
     let hop_size = n_fft / 2;
-    let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
+    let spectra = create_spectrogram(
+        &Array1::from_vec(samples_info.samples).view(),
+        n_fft,
+        hop_size,
+    )
+    .to_owned();
 
     let mf = MelFilter::new(samples_info.sample_rate as usize, n_fft, n_mel);
     let mel_spec = mf.apply_filter(&spectra.view());
@@ -74,16 +77,13 @@ fn mel_handles_small_fft() {
     let n_mel = 8usize;
     let n_fft = 4usize; // very small FFT
     // create a tiny SamplesInfo: sample rate 8000, few samples
-    let samples: Vec<Complex<f64>> = vec![Complex { re: 1.0, im: 0.0 }; 16];
-    let mut si = SamplesInfo {
-        samples,
-        sample_rate: 8000,
-    };
+    let samples = Array1::from_vec(vec![1.0; 16]);
+
     let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
+    let spectra = create_spectrogram(&samples.view(), n_fft, hop).to_owned();
 
     let spec = spectra.clone();
-    let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
+    let mf = MelFilter::new(8000 as usize, n_fft, n_mel);
     let mel = mf.apply_filter(&spec.view());
     assert_eq!(mel.nrows(), n_mel);
 }
@@ -92,15 +92,12 @@ fn mel_handles_small_fft() {
 fn mel_n_mel_zero_returns_empty() {
     let n_mel = 0usize;
     let n_fft = 64usize;
-    let samples: Vec<Complex<f64>> = vec![Complex { re: 0.5, im: 0.0 }; 512];
-    let mut si = SamplesInfo {
-        samples,
-        sample_rate: 44100,
-    };
-    let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
+    let samples = Array1::from_vec(vec![0.5; 512]);
 
-    let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
+    let hop = n_fft / 2;
+    let spectra = create_spectrogram(&samples.view(), n_fft, hop).to_owned();
+
+    let mf = MelFilter::new(44100 as usize, n_fft, n_mel);
     let fb: Array2<f64> = mf.create_filter();
     assert_eq!(fb.nrows(), 0);
 
@@ -113,12 +110,8 @@ fn mel_n_mel_zero_returns_empty() {
 fn mel_handles_more_mels_than_freqs() {
     let n_fft = 8usize; // pos freqs = 1 + 8/2 = 5
     let n_mel = 10usize; // more mel bands than freqs
-    let samples: Vec<Complex<f64>> = vec![Complex { re: 0.1, im: 0.0 }; 512];
-    let si = SamplesInfo {
-        samples,
-        sample_rate: 8000,
-    };
-    let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
+
+    let mf = MelFilter::new(8000 as usize, n_fft, n_mel);
     let fb: Array2<f64> = mf.create_filter();
     assert_eq!(fb.nrows(), n_mel);
     // ensure values are finite
@@ -130,16 +123,14 @@ fn mel_handles_dc_input_and_nan() {
     // DC-dominated input (constant samples) and NaN propagation test
     let n_mel = 24usize;
     let n_fft = 1024usize;
-    let samples: Vec<Complex<f64>> = vec![Complex { re: 1.0, im: 0.0 }; n_fft * 2];
-    let mut si = SamplesInfo {
-        samples,
-        sample_rate: 44100,
-    };
+    let samples = Array1::from_vec(vec![1.0; n_fft * 2]);
+
+    let sample_rate = 44100;
     let hop = n_fft / 2;
-    let spectra = create_spectrogram(&mut si, n_fft, hop).to_owned();
+    let spectra = create_spectrogram(&samples.view(), n_fft, hop).to_owned();
 
     // Ensure DC input produces some non-zero mel energy and finite values
-    let mf = MelFilter::new(si.sample_rate as usize, n_fft, n_mel);
+    let mf = MelFilter::new(sample_rate as usize, n_fft, n_mel);
     let mel = mf.apply_filter(&spectra.view());
     let mel_mean = mel.mean_axis(Axis(1)).unwrap();
     assert!(mel_mean.iter().any(|v| v.is_finite()));
