@@ -11,13 +11,44 @@ from . import features, audio_io, utils
 def _frames_to_samples(
     frame_id: NDArray[np.int_], hop_length: int, n_fft: Optional[int] = None
 ) -> NDArray[np.int_]:
-    """Convert frame indices to sample indices."""
+    """
+    Convert frame indices to sample indices.
+
+    Parameters
+    ----------
+    frame_id : np.ndarray [int]
+        Frame indices.
+    hop_length : int
+        Number of samples between successive frames.
+    n_fft : int or None, optional
+        FFT window length. If provided, the returned sample indices
+        are offset by `n_fft // 2`.
+
+    Returns
+    -------
+    sample_id : np.ndarray [int]
+        Sample indices corresponding to the input frame indices.
+    """
     offset = 0 if n_fft is None else int(n_fft // 2)
     return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
 
 
-def _samples_to_time(sample_id: NDArray[np.int_], sr: float):
-    """Convert sample indices to time in seconds."""
+def _samples_to_time(sample_id: NDArray[np.int_], sr: float) -> NDArray[np.float64]:
+    """
+    Convert sample indices to time in seconds.
+
+    Parameters
+    ----------
+    sample_id : np.ndarray [int]
+        Sample indices.
+    sr : float
+        Sampling rate of the audio signal (in Hz).
+
+    Returns
+    -------
+    time : np.ndarray [float]
+        Time values in seconds corresponding to the input sample indices.
+    """
     return np.asanyarray(sample_id) / float(sr)
 
 
@@ -26,14 +57,52 @@ def _frames_to_time(
     hop_length: int,
     sr: float,
     n_fft: Optional[int] = None,
-):
-    """Convert frame indices to time in seconds."""
+) -> NDArray[np.float64]:
+    """
+    Convert frame indices to time in seconds.
+
+    Parameters
+    ----------
+    frame_id : np.ndarray [int]
+        Frame indices.
+    hop_length : int
+        Number of samples between successive frames.
+    sr : float
+        Sampling rate of the audio signal (in Hz).
+    n_fft : int or None, optional
+        FFT window length. If provided, the returned times
+        are offset by `n_fft // 2` samples.
+
+    Returns
+    -------
+    time : np.ndarray [float]
+        Time values in seconds corresponding to the input frame indices.
+    """
+
     return _samples_to_time(
         _frames_to_samples(frame_id, hop_length, n_fft), sr
     )
 
 
 def _db_scale(spec: NDArray[np.float64], max_db: float) -> NDArray[np.float64]:
+    """
+    Apply decibel scaling and dynamic range compression to a spectrogram.
+
+    Parameters
+    ----------
+    spec : np.ndarray [float]
+        Input spectrogram (magnitude or power).
+    max_db : float
+        Maximum dynamic range in decibels. Values below
+        `max(spec) - max_db` are clipped.
+
+    Returns
+    -------
+    spec_db : np.ndarray [float]
+        Spectrogram converted to decibel scale with dynamic
+        range compression applied.
+    """
+
     spec_db = 10.0 * (
         np.log10(np.maximum(1e-10, np.abs(spec)))
         - np.log10(np.maximum(1e-10, np.max(spec)))
