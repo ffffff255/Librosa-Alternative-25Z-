@@ -2,7 +2,7 @@ use pyo3::pymodule;
 
 #[pymodule]
 pub mod librosa_alternative_backend {
-    use numpy::{Ix2, PyArray, PyArrayMethods};
+    use numpy::{Ix1, Ix2, PyArray, PyArrayMethods};
     use pyo3::{Bound, Py, PyResult, Python, pyclass, pyfunction};
     use pyo3_stub_gen::{
         define_stub_info_gatherer,
@@ -13,7 +13,7 @@ pub mod librosa_alternative_backend {
     use crate::{
         Real,
         fft::{ChromaFilter, Filter, MelFilter, create_spectrogram},
-        io::{SamplesInfo, load_file},
+        io::{SamplesInfo, load_file}, utils::mel_freq,
     };
     #[pyclass]
     #[gen_stub_pyclass]
@@ -111,6 +111,15 @@ pub mod librosa_alternative_backend {
     ) -> Py<PyArray<Real, Ix2>> {
         let cf = MelFilter::new(sr, n_fft, n_mel);
         PyArray::from_owned_array(py, cf.apply_filter(&s.readonly().as_array())).unbind()
+    }
+    #[gen_stub_pyfunction]
+    #[pyfunction(name = "mel_frequencies")]
+    pub fn mel_freq_python_wrapper<'py>(
+        py: Python<'py>,
+        n_mel: usize,
+        f_max: Real,
+    ) -> Py<PyArray<Real, Ix1>> {
+        PyArray::from_owned_array(py, mel_freq(n_mel, f_max)).unbind()
     }
     define_stub_info_gatherer!(stub_info);
 }

@@ -2,8 +2,43 @@ from ._backend import librosa_alternative_backend as backend  # type: ignore
 
 import matplotlib.pyplot as plt
 import numpy as np
+from numpy.typing import NDArray
+from typing import Optional
 import sys
-from . import features, audio_io
+from . import features, audio_io, utils
+
+
+def _frames_to_samples(
+    frame_id: NDArray[np.int_], hop_length: int, n_fft: Optional[int] = None
+) -> NDArray[np.int_]:
+    """Convert frame indices to sample indices."""
+    offset = 0 if n_fft is None else int(n_fft // 2)
+    return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
+
+
+def _samples_to_time(sample_id: NDArray[np.int_], sr: float):
+    """Convert sample indices to time in seconds."""
+    return np.asanyarray(sample_id) / float(sr)
+
+
+def _frames_to_time(
+    frame_id: NDArray[np.int_],
+    hop_length: int,
+    sr: float,
+    n_fft: Optional[int] = None,
+):
+    """Convert frame indices to time in seconds."""
+    return _samples_to_time(
+        _frames_to_samples(frame_id, hop_length, n_fft), sr
+    )
+
+
+def _db_scale(spec: NDArray[np.float64], max_db: float) -> NDArray[np.float64]:
+    spec_db = 10.0 * (
+        np.log10(np.maximum(1e-10, np.abs(spec)))
+        - np.log10(np.maximum(1e-10, np.max(spec)))
+    )
+    return np.maximum(spec_db, spec_db.max() - max_db)
 
 
 def visualize():
@@ -13,26 +48,16 @@ def visualize():
     nfft = 2**12
     hop_size = nfft // 2
     spec = backend.create_spectrogram(samples, sample_rate, nfft, hop_size)
-    Dt = hop_size / sample_rate
-    time_s = spec.shape[1] * Dt
-    max_f = sample_rate // 2
-    Df = max_f / spec.shape[0]
-    S_db = 20 * np.log10(spec + 1e-10)
+    times = _frames_to_time(np.arange(spec.shape[1]), hop_size, sample_rate, nfft)
+    freqs = np.fft.rfftfreq(nfft, d=1/sample_rate)
+    S_db = _db_scale(spec, max_db=60.0)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    im = ax.imshow(
-        S_db,
-        origin="lower",
-        aspect="auto",
-        cmap="inferno",
-        extent=(0, time_s, -0.5 * Df, max_f - 0.5 * Df),
-    )
+    im = ax.pcolormesh(times, freqs, S_db, cmap="inferno")
+    fig.suptitle("Spectrogram")
     fig.colorbar(im, label="Amplitude [dB]")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Frequency [Hz]")
-    plt.show()
     fig.savefig("spectrogram.png")
-    print(time_s)
-    print(set(np.argmax(S_db, 0) * Df))
 
 
 # TODO fix the plot axis and labels
@@ -45,19 +70,12 @@ def visualize_chroma():
     spec = backend.create_spectrogram(samples, sample_rate, nfft, hop_size)
     n_chroma = 12
     chroma = backend.create_chroma_fft(spec, n_chroma, nfft, sample_rate, True)
-    print(chroma.shape)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    Dt = hop_size / sample_rate
-    time_s = spec.shape[1] * Dt
+    times = _frames_to_time(np.arange(chroma.shape[1]), hop_size, sample_rate, nfft)
+    freqs = np.arange(n_chroma)
     normal = chroma / np.max(chroma)
-    im = ax.imshow(
-        normal,
-        origin="lower",
-        aspect="auto",
-        cmap="inferno",
-        extent=(0, time_s, -0.5, n_chroma - 0.5),
-        interpolation="nearest",
-    )
+    im = ax.pcolormesh(times, freqs, normal, cmap="inferno")
+    fig.suptitle("Chromagram")
     fig.colorbar(im, label="Intensity")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Chroma")
@@ -78,9 +96,7 @@ def visualize_chroma():
             "B",
         ],
     )
-    plt.show()
     fig.savefig("spectrogram.png")
-    print(time_s)
 
 
 def visualize_mel():
@@ -93,31 +109,32 @@ def visualize_mel():
     nfft = 2**12
     hop_size = nfft // 2
     spec = features.create_spectrogram(samples, sample_rate, nfft, hop_size)
-
-    mel = features.create_mel_spectrogram(spec, 40, nfft, sample_rate)
-    Dt = hop_size / sample_rate
-    time_s = spec.shape[1] * Dt
+    n_mel = 128
+    mel = features.create_mel_spectrogram(spec, n_mel, nfft, sample_rate)
     max_f = sample_rate // 2
-    Df = max_f / spec.shape[0]
+    mel_freqs = utils.mel_frequencies(n_mel, max_f)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    im = ax.imshow(
-        mel,
-        origin="lower",
-        aspect="auto",
-        cmap="inferno",
-        extent=(0, time_s, -0.5 * Df, max_f - 0.5 * Df),
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, nfft
     )
+    S_db = _db_scale(mel, max_db=60.0)
+    im = ax.pcolormesh(times, mel_freqs, S_db, cmap="inferno")
+    fig.suptitle("Mel Spectrogram")
     fig.colorbar(im, label="Amplitude [dB]")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Frequency [Hz]")
-    plt.show()
     fig.savefig("spectrogram.png")
-    print(time_s)
+    Dt = hop_size / sample_rate
+    time_s = spec.shape[1] * Dt
+    print(time_s, times[-1])
+    print(times[0])
+    print(Dt, times[1])
 
 
 def main():
-    """Command line arguments: main.py [audio file path]"""
-    visualize_mel()
+    """Command line arguments: main [audio file path]"""
+    visualize()
+    plt.show()
 
 
 if __name__ == "__main__":
