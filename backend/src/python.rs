@@ -4,12 +4,8 @@ use pyo3::pymodule;
 pub mod librosa_alternative_backend {
     use ndarray::Array1;
     use numpy::{Ix1, Ix2, PyArray, PyArrayMethods};
-    use pyo3::{Bound, Py, PyResult, Python, pyclass, pyfunction};
-    use pyo3_stub_gen::{
-        define_stub_info_gatherer,
-        derive::{gen_stub_pyclass, gen_stub_pyfunction},
-    };
-    use rustfft::num_complex::Complex;
+    use pyo3::{Bound, Py, PyResult, Python, pyfunction};
+    use pyo3_stub_gen::{define_stub_info_gatherer, derive::gen_stub_pyfunction};
 
     use crate::{
         Real,
