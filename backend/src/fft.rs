@@ -211,9 +211,6 @@ pub fn create_spectrogram(
         .par_windows(window_size)
         .step_by(hop_size)
         .map(|f| {
-            // let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
-            // buffer.assign(&ArrayView1::from(&f));
-            // let buffer_slice = buffer.as_slice_mut().unwrap();
             let mut buffer_slice = f.to_vec();
             apply_hann_window(&mut buffer_slice, window_size as Real);
             fft.process(&mut buffer_slice);
