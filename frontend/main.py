@@ -48,8 +48,10 @@ def visualize():
     nfft = 2**12
     hop_size = nfft // 2
     spec = backend.create_spectrogram(samples, sample_rate, nfft, hop_size)
-    times = _frames_to_time(np.arange(spec.shape[1]), hop_size, sample_rate, nfft)
-    freqs = np.fft.rfftfreq(nfft, d=1/sample_rate)
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, nfft
+    )
+    freqs = np.fft.rfftfreq(nfft, d=1 / sample_rate)
     S_db = _db_scale(spec, max_db=60.0)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
     im = ax.pcolormesh(times, freqs, S_db, cmap="inferno")
@@ -65,13 +67,16 @@ def visualize_chroma():
     """Incredibly basic chromagram visualization"""
     filename = sys.argv[1]
     samples, sample_rate = backend.load_file(filename)
-    nfft = 2**10
+    nfft = 2**12
     hop_size = nfft // 2
     spec = backend.create_spectrogram(samples, sample_rate, nfft, hop_size)
-    n_chroma = 12
+    notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+    n_chroma = len(notes)
     chroma = backend.create_chroma_fft(spec, n_chroma, nfft, sample_rate, True)
     fig, ax = plt.subplots(figsize=(10, 4), layout="constrained")
-    times = _frames_to_time(np.arange(chroma.shape[1]), hop_size, sample_rate, nfft)
+    times = _frames_to_time(
+        np.arange(chroma.shape[1]), hop_size, sample_rate, nfft
+    )
     freqs = np.arange(n_chroma)
     normal = chroma / np.max(chroma)
     im = ax.pcolormesh(times, freqs, normal, cmap="inferno")
@@ -79,23 +84,7 @@ def visualize_chroma():
     fig.colorbar(im, label="Intensity")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Chroma")
-    ax.set_yticks(
-        range(0, n_chroma),
-        labels=[
-            "C",
-            "C#",
-            "D",
-            "D#",
-            "E",
-            "F",
-            "F#",
-            "G",
-            "G#",
-            "A",
-            "A#",
-            "B",
-        ],
-    )
+    ax.set_yticks(range(0, n_chroma), labels=notes)
     fig.savefig("spectrogram.png")
 
 
@@ -124,16 +113,11 @@ def visualize_mel():
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Frequency [Hz]")
     fig.savefig("spectrogram.png")
-    Dt = hop_size / sample_rate
-    time_s = spec.shape[1] * Dt
-    print(time_s, times[-1])
-    print(times[0])
-    print(Dt, times[1])
 
 
 def main():
     """Command line arguments: main [audio file path]"""
-    visualize()
+    visualize_chroma()
     plt.show()
 
 
