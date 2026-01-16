@@ -1,12 +1,13 @@
-use crate::io::SamplesInfo;
 use crate::utils::{hz_to_octs, mel_freq, rfft_freq};
 use crate::{ComplexReal, Real};
 use ndarray::Array1;
 use ndarray::prelude::*;
-use ndarray::{Array2, ArrayView1, Axis, s};
+use ndarray::{Array2, ArrayView1, Axis};
 use rayon::iter::{
-    IndexedParallelIterator, IntoParallelIterator, IntoParallelRefMutIterator, ParallelIterator,
+    IndexedParallelIterator, IntoParallelIterator, IntoParallelRefIterator,
+    IntoParallelRefMutIterator, ParallelIterator,
 };
+use rayon::slice::ParallelSlice;
 use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
@@ -57,25 +58,25 @@ impl Filter for ChromaFilter {
         let frqbins = hz_to_octs(&freqs, 0.0, self.n_chroma).mapv(|x| x * self.n_chroma_f);
 
         // Calculate distances in octave space
-        let d = calculate_octave_space_distance(self.n_chroma, n_freqs, &frqbins);
+        let mut d = calculate_octave_space_distance(self.n_chroma, n_freqs, &frqbins);
 
         // Apply Gaussian weights
         // We use a fixed sigma (0.1 in octave space is common) instead of variable bin widths
         // to keep the filter response consistent across the spectrum.
         let sigma = 0.1 * self.n_chroma_f;
-        let mut wts = d.mapv(|x| (-0.5 * (1.1 * x / sigma).powi(2)).exp());
+        d.par_mapv_inplace(|x| (-0.5 * (1.1 * x / sigma).powi(2)).exp());
 
-        apply_octave_weighing(self.n_chroma, frqbins, self.n_chroma_f, &mut wts);
+        apply_octave_weighing(self.n_chroma, frqbins, self.n_chroma_f, &mut d);
 
-        apply_l2_normalization(&mut wts);
+        apply_l2_normalization(&mut d);
 
         if self.base_c {
             // Shift from A (default) to C
             let shift = 3 * (self.n_chroma as isize / 12);
-            roll_rows_inplace(&mut wts, shift);
+            roll_rows_inplace(&mut d, shift);
         }
 
-        wts
+        d
     }
 
     /// Creates a chromagram for a given spectrogram
@@ -193,7 +194,7 @@ fn convert_complex_to_magnitude(buffer: &mut [ComplexReal]) {
 ///
 /// A 2D array representing the spectrogram with shape (time_frames, frequency_bins)
 pub fn create_spectrogram(
-    samples_info: &mut SamplesInfo,
+    samples: &ArrayView1<Real>,
     window_size: usize,
     hop_size: usize,
 ) -> Array2<Real> {
@@ -201,27 +202,38 @@ pub fn create_spectrogram(
     let mut planner: FftPlanner<Real> = FftPlanner::new();
     let fft = planner.plan_fft_forward(window_size);
 
-    let row_amount = samples_info.samples.len() / hop_size;
-    let mut spectrogram_vector = Array2::<ComplexReal>::zeros((row_amount, window_size));
-
-    // FIXME I'm pretty sure we can paralelize this but i'm not sure how
-    samples_info
-        .samples
-        .windows(window_size)
+    // Map samples to complex
+    let complex_samples: Vec<ComplexReal> = samples
+        .into_par_iter()
+        .map(|f| ComplexReal { re: *f, im: 0.0 })
+        .collect();
+    let windows: Vec<Array1<f64>> = complex_samples
+        .par_windows(window_size)
         .step_by(hop_size)
-        .enumerate()
-        .for_each(|(idx, f)| {
-            let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
-            buffer.assign(&ArrayView1::from(&f));
-            let buffer_slice = buffer.as_slice_mut().unwrap();
-            apply_hann_window(buffer_slice, window_size as Real);
-            fft.process(buffer_slice);
-            convert_complex_to_magnitude(buffer_slice);
-        });
+        .map(|f| {
+            // let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
+            // buffer.assign(&ArrayView1::from(&f));
+            // let buffer_slice = buffer.as_slice_mut().unwrap();
+            let mut buffer_slice = f.to_vec();
+            apply_hann_window(&mut buffer_slice, window_size as Real);
+            fft.process(&mut buffer_slice);
+            convert_complex_to_magnitude(&mut buffer_slice);
+            Array1::from_vec(
+                buffer_slice[..(window_size / 2) + 1]
+                    .par_iter()
+                    .map(|f| f.re)
+                    .collect(),
+            )
+        })
+        .collect();
+    let mut spectrogram_vector = ndarray::stack(
+        Axis(0),
+        &windows.iter().map(|a| a.view()).collect::<Vec<_>>(),
+    )
+    .unwrap();
+
     spectrogram_vector.reverse_axes();
     spectrogram_vector
-        .slice(s![0..=window_size / 2, ..])
-        .mapv(|v| v.re)
 }
 
 fn calculate_octave_space_distance(

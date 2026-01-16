@@ -1,6 +1,6 @@
 use std::{ffi::OsStr, path::Path};
 
-use rayon::iter::{IntoParallelIterator, ParallelExtend, ParallelIterator};
+use rayon::iter::ParallelExtend;
 use symphonia::core::{
     audio::{AudioBuffer, Signal},
     codecs::{CODEC_TYPE_NULL, Decoder, DecoderOptions},
@@ -11,9 +11,9 @@ use symphonia::core::{
     probe::Hint,
 };
 
-use crate::{ComplexReal, Real};
+use crate::Real;
 pub struct SamplesInfo {
-    pub samples: Vec<ComplexReal>,
+    pub samples: Vec<Real>,
     pub sample_rate: u32,
 }
 
@@ -45,7 +45,7 @@ pub fn load_file(filepath: &str) -> Result<SamplesInfo, std::io::Error> {
 
     // Store the track identifier, it will be used to filter packets.
     let track_id = track.id;
-    let mut samples: Vec<ComplexReal> = Vec::new();
+    let mut samples: Vec<Real> = Vec::new();
     // The decode loop.
     loop {
         // Get the next packet from the media format.
@@ -122,7 +122,7 @@ fn get_format(filepath: &str) -> Box<dyn FormatReader> {
 fn append_samples(
     decoder: &mut Box<dyn Decoder>,
     packet: symphonia::core::formats::Packet,
-    samples: &mut Vec<ComplexReal>,
+    samples: &mut Vec<Real>,
 ) {
     // Decode the packet into audio samples.
     match decoder.decode(&packet) {
@@ -131,12 +131,7 @@ fn append_samples(
             let mut float_buffer: AudioBuffer<Real> = decoded.make_equivalent();
             decoded.convert(&mut float_buffer);
             // Not sure if this makes sense to do but lets try it
-            samples.par_extend(
-                float_buffer
-                    .chan(0)
-                    .into_par_iter()
-                    .map(|s| <&Real as Into<ComplexReal>>::into(s)),
-            );
+            samples.par_extend(float_buffer.chan(0));
         }
         Err(Error::IoError(_)) => {
             // The packet failed to decode due to an IO error, skip the packet.

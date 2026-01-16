@@ -1,11 +1,10 @@
-from typing import Sequence
 
 from numpy import float64, ndarray, dtype
 from ._backend import librosa_alternative_backend as backend  # type: ignore
 
 
 def create_spectrogram(
-    samples: Sequence[backend.LocalComplex],
+    samples: ndarray[tuple[int], dtype[float64]],
     sample_rate: int,
     window_size: int,
     hop_size: int,
@@ -15,8 +14,8 @@ def create_spectrogram(
     Computes a short-time Fourier transform (STFT) spectrogram from the
     provided complex audio samples using the specified window and hop sizes.
 
-    :param samples: Sequence of complex audio samples.
-    :type samples: Sequence[backend.LocalComplex]
+    :param samples: Array of complex audio samples.
+    :type samples: ndarray[tuple[int], dtype[float64]]
     :param sample_rate: Sample rate of the audio in Hz.
     :type sample_rate: int
     :param window_size: Size of the analysis window in samples.

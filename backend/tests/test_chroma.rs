@@ -2,6 +2,7 @@ use librosa_alternative_backend::{
     fft::{ChromaFilter, Filter, create_spectrogram},
     io::load_file,
 };
+use ndarray::Array1;
 // Note bins in base C
 const C_NOTE: usize = 0;
 const A_NOTE: usize = 9;
@@ -40,11 +41,16 @@ fn chroma_detects_20khz_base_c() {
 /// It only makes sense for single frequency files since that note should be dominant
 fn max_bin_of_wave(filename: &str, base_c: bool) -> usize {
     use ndarray::Axis;
-    let mut samples_info = load_file(filename).unwrap();
+    let samples_info = load_file(filename).unwrap();
     let n_chroma = 12;
     let n_fft = 4096;
     let hop_size = n_fft / 2;
-    let spectra = create_spectrogram(&mut samples_info, n_fft, hop_size).to_owned();
+    let spectra = create_spectrogram(
+        &Array1::from_vec(samples_info.samples).view(),
+        n_fft,
+        hop_size,
+    )
+    .to_owned();
     let cf = ChromaFilter::new(samples_info.sample_rate as usize, n_fft, n_chroma, base_c);
     spectra.mapv(|x| x * x);
     // Chroma filter

@@ -2,88 +2,43 @@ use pyo3::pymodule;
 
 #[pymodule]
 pub mod librosa_alternative_backend {
+    use ndarray::Array1;
     use numpy::{Ix1, Ix2, PyArray, PyArrayMethods};
-    use pyo3::{Bound, Py, PyResult, Python, pyclass, pyfunction};
-    use pyo3_stub_gen::{
-        define_stub_info_gatherer,
-        derive::{gen_stub_pyclass, gen_stub_pyfunction},
-    };
-    use rustfft::num_complex::Complex;
+    use pyo3::{Bound, Py, PyResult, Python, pyfunction};
+    use pyo3_stub_gen::{define_stub_info_gatherer, derive::gen_stub_pyfunction};
 
     use crate::{
         Real,
         fft::{ChromaFilter, Filter, MelFilter, create_spectrogram},
-        io::{SamplesInfo, load_file}, utils::mel_freq,
+        io::{SamplesInfo, load_file},
+        utils::mel_freq,
     };
-    #[pyclass]
-    #[gen_stub_pyclass]
-    #[derive(Clone, Copy)]
-    pub struct LocalComplex {
-        pub re: Real,
-        pub im: Real,
-    }
-    // Doing it the other way would create conflicting implementations
-    #[allow(clippy::from_over_into)]
-    impl Into<Complex<Real>> for LocalComplex {
-        fn into(self) -> Complex<Real> {
-            Complex {
-                re: self.re,
-                im: self.im,
-            }
-        }
-    }
-    impl From<Complex<Real>> for LocalComplex {
-        fn from(value: Complex<Real>) -> Self {
-            Self {
-                re: value.re,
-                im: value.im,
-            }
-        }
-    }
-    impl From<&Complex<Real>> for LocalComplex {
-        fn from(value: &Complex<Real>) -> Self {
-            Self {
-                re: value.re,
-                im: value.im,
-            }
-        }
-    }
-    impl From<Real> for LocalComplex {
-        fn from(value: Real) -> Self {
-            Self { re: value, im: 0.0 }
-        }
-    }
-    impl From<&Real> for LocalComplex {
-        fn from(value: &Real) -> Self {
-            Self {
-                re: *value,
-                im: 0.0,
-            }
-        }
-    }
+
     #[gen_stub_pyfunction]
     #[pyfunction(name = "load_file")]
-    pub fn load_file_python_wrapper(path: String) -> PyResult<(Vec<LocalComplex>, u32)> {
+    pub fn load_file_python_wrapper<'py>(
+        py: Python<'py>,
+        path: String,
+    ) -> PyResult<(Py<PyArray<Real, Ix1>>, u32)> {
         let SamplesInfo {
             samples,
             sample_rate,
         } = load_file(&path)?;
-        Ok((samples.iter().map(|v| v.into()).collect(), sample_rate))
+        Ok((
+            PyArray::from_owned_array(py, Array1::from_vec(samples)).unbind(),
+            sample_rate,
+        ))
     }
     #[gen_stub_pyfunction]
     #[pyfunction(name = "create_spectrogram")]
     pub fn create_spectrogram_python_wrapper<'py>(
         py: Python<'py>,
-        samples: Vec<Py<LocalComplex>>,
-        sample_rate: u32,
+        samples: Bound<'py, PyArray<Real, Ix1>>,
+        _sample_rate: u32,
         window_size: usize,
         hop_size: usize,
     ) -> Py<PyArray<Real, Ix2>> {
-        let mut samples_info = SamplesInfo {
-            samples: samples.iter().map(|v| (*v.borrow(py)).into()).collect(),
-            sample_rate,
-        };
-        let spec = create_spectrogram(&mut samples_info, window_size, hop_size);
+        let spec = create_spectrogram(&samples.readonly().as_array(), window_size, hop_size);
         PyArray::from_owned_array(py, spec).unbind()
     }
     #[gen_stub_pyfunction]
