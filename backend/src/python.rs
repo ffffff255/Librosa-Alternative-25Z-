@@ -17,52 +17,7 @@ pub mod librosa_alternative_backend {
         io::{SamplesInfo, load_file},
         utils::mel_freq,
     };
-    #[pyclass]
-    #[gen_stub_pyclass]
-    #[derive(Clone, Copy)]
-    pub struct LocalComplex {
-        pub re: Real,
-        pub im: Real,
-    }
-    // Doing it the other way would create conflicting implementations
-    #[allow(clippy::from_over_into)]
-    impl Into<Complex<Real>> for LocalComplex {
-        fn into(self) -> Complex<Real> {
-            Complex {
-                re: self.re,
-                im: self.im,
-            }
-        }
-    }
-    impl From<Complex<Real>> for LocalComplex {
-        fn from(value: Complex<Real>) -> Self {
-            Self {
-                re: value.re,
-                im: value.im,
-            }
-        }
-    }
-    impl From<&Complex<Real>> for LocalComplex {
-        fn from(value: &Complex<Real>) -> Self {
-            Self {
-                re: value.re,
-                im: value.im,
-            }
-        }
-    }
-    impl From<Real> for LocalComplex {
-        fn from(value: Real) -> Self {
-            Self { re: value, im: 0.0 }
-        }
-    }
-    impl From<&Real> for LocalComplex {
-        fn from(value: &Real) -> Self {
-            Self {
-                re: *value,
-                im: 0.0,
-            }
-        }
-    }
+
     #[gen_stub_pyfunction]
     #[pyfunction(name = "load_file")]
     pub fn load_file_python_wrapper<'py>(

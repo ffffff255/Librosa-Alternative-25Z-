@@ -16,7 +16,7 @@ def create_spectrogram(
     provided complex audio samples using the specified window and hop sizes.
 
     :param samples: Sequence of complex audio samples.
-    :type samples: Sequence[backend.LocalComplex]
+    :type samples: Sequence[float64]
     :param sample_rate: Sample rate of the audio in Hz.
     :type sample_rate: int
     :param window_size: Size of the analysis window in samples.
