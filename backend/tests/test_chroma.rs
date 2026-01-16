@@ -1,4 +1,4 @@
-use backend::{
+use librosa_alternative_backend::{
     fft::{ChromaFilter, Filter, create_spectrogram},
     io::load_file,
 };

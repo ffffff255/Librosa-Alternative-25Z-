@@ -1,4 +1,4 @@
-use backend::io::load_file;
+use librosa_alternative_backend::io::load_file;
 
 #[test]
 fn test_load_file_no_error() {

@@ -1,4 +1,4 @@
-use backend::utils::hz_to_octs;
+use librosa_alternative_backend::utils::hz_to_octs;
 use rustfft::num_traits::abs;
 
 #[test]

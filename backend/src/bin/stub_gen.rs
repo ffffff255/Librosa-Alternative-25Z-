@@ -1,4 +1,4 @@
-use backend::python::backend::stub_info;
+use librosa_alternative_backend::python::librosa_alternative_backend::stub_info;
 use pyo3_stub_gen::Result;
 
 fn main() -> Result<()> {

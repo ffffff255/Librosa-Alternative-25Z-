@@ -1,5 +1,5 @@
-use backend::io::SamplesInfo;
-use backend::{
+use librosa_alternative_backend::io::SamplesInfo;
+use librosa_alternative_backend::{
     fft::{Filter, MelFilter, create_spectrogram},
     io::load_file,
     utils::mel_freq,

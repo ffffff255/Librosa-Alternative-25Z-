@@ -1,9 +1,9 @@
-import backend
+from ._backend import librosa_alternative_backend as backend  # type: ignore
+
 import matplotlib.pyplot as plt
 import numpy as np
 import sys
-import features
-import audio_io
+from . import features, audio_io
 
 
 def visualize():

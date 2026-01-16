@@ -1,5 +1,7 @@
 from typing import Sequence
-import backend
+from ._backend import (
+    librosa_alternative_backend as backend,  # type: ignore
+)
 
 
 def load_file(
@@ -13,7 +15,7 @@ def load_file(
     :param filepath: Path to the audio file to load.
     :type filepath: str
     :return: Tuple of (samples, sample_rate), or None if loading fails.
-    :rtype: tuple[Sequence[backend.LocalComplex], int]
+    :rtype: tuple[Sequence[librosa_alternative_backend.LocalComplex], int]
       | None
     """
     return backend.load_file(filepath)

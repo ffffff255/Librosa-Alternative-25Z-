@@ -1,4 +1,4 @@
-use backend::{
+use librosa_alternative_backend::{
     fft::create_spectrogram,
     io::{SamplesInfo, load_file},
 };
@@ -10,7 +10,7 @@ fn test_fft_result() {
     let mut samples_info = SamplesInfo {
         samples: vec![
             Complex {
-                re: 10.0f64,
+                re: 10.0,
                 im: 0.0f64
             };
             16

@@ -1,7 +1,7 @@
 from typing import Sequence
 
 from numpy import float64, ndarray, dtype
-import backend
+from ._backend import librosa_alternative_backend as backend  # type: ignore
 
 
 def create_spectrogram(

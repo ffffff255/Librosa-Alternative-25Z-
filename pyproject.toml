@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "librosa_alternative"
+version = "0.1.0"
+description = "Frontend Python package wrapping Rust backend"
+requires-python = ">=3.12"
+
+dependencies = ["matplotlib>=3.10.7"]
+
+[tool.setuptools]
+package-dir = { "librosa_alternative" = "frontend" }
+
+packages = [
+    "librosa_alternative",
+    "librosa_alternative.visualization",
+    "librosa_alternative._backend",
+]
+py-modules = ["librosa_alternative.audio_io", "librosa_alternative.features"]
+include-package-data = true
+[tool.setuptools.package-data]
+"librosa_alternative._backend" = ["*.so"]
+
+[dependency-groups]
+dev = ["pytest>=9.0.1", "sphinx>=9.0.0", "ruff>=0.14.11", "maturin>=1.9.6"]

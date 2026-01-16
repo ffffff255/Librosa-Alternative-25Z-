@@ -1,7 +1,7 @@
 use pyo3::pymodule;
 
 #[pymodule]
-pub mod backend {
+pub mod librosa_alternative_backend {
     use numpy::{Ix2, PyArray, PyArrayMethods};
     use pyo3::{Bound, Py, PyResult, Python, pyclass, pyfunction};
     use pyo3_stub_gen::{
@@ -15,8 +15,8 @@ pub mod backend {
         fft::{ChromaFilter, Filter, MelFilter, create_spectrogram},
         io::{SamplesInfo, load_file},
     };
-    #[gen_stub_pyclass]
     #[pyclass]
+    #[gen_stub_pyclass]
     #[derive(Clone, Copy)]
     pub struct LocalComplex {
         pub re: Real,
@@ -98,7 +98,6 @@ pub mod backend {
     ) -> Py<PyArray<Real, Ix2>> {
         let cf = ChromaFilter::new(sr, n_fft, n_chroma, base_c);
 
-        // Clone since we don't want to modify the users spectrogram
         PyArray::from_owned_array(py, cf.apply_filter(&s.readonly().as_array())).unbind()
     }
     #[gen_stub_pyfunction]
@@ -111,12 +110,7 @@ pub mod backend {
         sr: usize,
     ) -> Py<PyArray<Real, Ix2>> {
         let cf = MelFilter::new(sr, n_fft, n_mel);
-        PyArray::from_owned_array(
-            py,
-            // Clone since we don't want to modify the users spectrogram
-            cf.apply_filter(&s.readonly().as_array()),
-        )
-        .unbind()
+        PyArray::from_owned_array(py, cf.apply_filter(&s.readonly().as_array())).unbind()
     }
     define_stub_info_gatherer!(stub_info);
 }
