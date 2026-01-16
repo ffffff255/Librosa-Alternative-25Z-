@@ -2,7 +2,7 @@ use crate::utils::{hz_to_octs, mel_freq, rfft_freq};
 use crate::{ComplexReal, Real};
 use ndarray::Array1;
 use ndarray::prelude::*;
-use ndarray::{Array2, ArrayView1, Axis, s};
+use ndarray::{Array2, ArrayView1, Axis};
 use rayon::iter::{
     IndexedParallelIterator, IntoParallelIterator, IntoParallelRefIterator,
     IntoParallelRefMutIterator, ParallelIterator,
@@ -207,7 +207,6 @@ pub fn create_spectrogram(
         .into_par_iter()
         .map(|f| ComplexReal { re: *f, im: 0.0 })
         .collect();
-    // FIXME I'm pretty sure we can paralelize this but i'm not sure how
     let windows: Vec<Array1<f64>> = complex_samples
         .par_windows(window_size)
         .step_by(hop_size)
@@ -219,7 +218,12 @@ pub fn create_spectrogram(
             apply_hann_window(&mut buffer_slice, window_size as Real);
             fft.process(&mut buffer_slice);
             convert_complex_to_magnitude(&mut buffer_slice);
-            Array1::from_vec(buffer_slice.par_iter().map(|f| f.re).collect())
+            Array1::from_vec(
+                buffer_slice[..(window_size / 2) + 1]
+                    .par_iter()
+                    .map(|f| f.re)
+                    .collect(),
+            )
         })
         .collect();
     let mut spectrogram_vector = ndarray::stack(
@@ -230,8 +234,6 @@ pub fn create_spectrogram(
 
     spectrogram_vector.reverse_axes();
     spectrogram_vector
-        .slice(s![0..=window_size / 2, ..])
-        .to_owned()
 }
 
 fn calculate_octave_space_distance(
