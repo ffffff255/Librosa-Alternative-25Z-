@@ -15,10 +15,9 @@ package-dir = { "librosa_alternative" = "frontend" }
 
 packages = [
     "librosa_alternative",
-    "librosa_alternative.visualization",
     "librosa_alternative._backend",
 ]
-py-modules = ["librosa_alternative.audio_io", "librosa_alternative.features"]
+py-modules = ["librosa_alternative.audio_io", "librosa_alternative.features", "librosa_alternative.display"]
 include-package-data = true
 [tool.setuptools.package-data]
 "librosa_alternative._backend" = ["*.so"]

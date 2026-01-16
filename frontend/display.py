@@ -1,0 +1,260 @@
+from . import features, utils
+import matplotlib.pyplot as plt
+from matplotlib.colors import Colormap
+from matplotlib.axes import Axes
+import numpy as np
+from numpy import float64, int_
+from numpy.typing import NDArray
+from typing import Optional, Literal
+
+A_NOTES = ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"]
+C_NOTES = A_NOTES[3:] + A_NOTES[:3]
+N_CHROMA = len(A_NOTES)
+
+
+def _frames_to_samples(
+    frame_id: NDArray[int_], hop_length: int, n_fft: Optional[int] = None
+) -> NDArray[int_]:
+    """Convert frame indices to sample indices."""
+    offset = 0 if n_fft is None else int(n_fft // 2)
+    return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
+
+
+def _samples_to_time(sample_id: NDArray[int_], sr: float):
+    """Convert sample indices to time in seconds."""
+    return np.asanyarray(sample_id) / float(sr)
+
+
+def _frames_to_time(
+    frame_id: NDArray[int_],
+    hop_length: int,
+    sr: float,
+    n_fft: Optional[int] = None,
+):
+    """Convert frame indices to time in seconds."""
+    return _samples_to_time(
+        _frames_to_samples(frame_id, hop_length, n_fft), sr
+    )
+
+
+def _db_scale(spec: NDArray[float64], max_db: float) -> NDArray[float64]:
+    spec_db = 10.0 * (
+        np.log10(np.maximum(1e-10, np.abs(spec)))
+        - np.log10(np.maximum(1e-10, np.max(spec)))
+    )
+    return np.maximum(spec_db, spec_db.max() - max_db)
+
+
+def _do_create_display(
+    times: NDArray[float64],
+    freqs: NDArray[float64],
+    spec: NDArray[float64],
+    cmap: str | Colormap = "inferno",
+    ax: Optional[Axes] = None,
+):
+    if ax is None:
+        ax = plt.gca()
+    elif not isinstance(ax, Axes):
+        raise TypeError(
+            "`ax` must be an instance of `matplotlib.axes.Axes`. "
+            "Found `type(axes)=={}`".format(type(ax))
+        )
+    ax.set_xlabel("Time [s]")
+    return ax.pcolormesh(times, freqs, spec, cmap=cmap)
+
+
+def create_display(
+    spec: NDArray[float64],
+    n_fft: int,
+    hop_size: int,
+    sample_rate: int,
+    max_db: float = 60.0,
+    cmap: str | Colormap = "inferno",
+    ax: Optional[Axes] = None,
+):
+    """Create a spectrogram display image.
+
+    Returns a pyplot colormesh displaying the spectrogram data
+    in decibel scale: [+0 dB, -`max_db` dB].
+
+    :param spec: 2D spectrogram array with dimensions (time, frequency).
+    :type spec: NDArray[float64]
+    :param n_fft: FFT window size.
+    :type n_fft: int
+    :param hop_size: Number of samples between frames.
+    :type hop_size: int
+    :param sample_rate: Audio sample rate in Hz.
+    :type sample_rate: int
+    :param max_db: Maximum displayed decibel range, default is 60.0.
+    :type max_db: float, optional
+    :param cmap: Matplotlib colormap for the image, default is "inferno".
+    :type cmap: str or Colormap, optional
+    :param ax: Axes to plot on, default is `plt.gca()`.
+    :type ax: Axes, optional
+    """
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
+    )
+    freqs = np.fft.rfftfreq(n_fft, d=1 / sample_rate)
+    S_db = _db_scale(spec, max_db)
+    ax.set_ylabel("Frequency [Hz]")
+    return _do_create_display(times, freqs, S_db, cmap, ax)
+
+
+def create_display_chroma(
+    spec: NDArray[float64],
+    n_fft: int,
+    hop_size: int,
+    sample_rate: int,
+    base_c: bool = True,
+    cmap: str | Colormap = "inferno",
+    ax: Optional[Axes] = None,
+):
+    """Create a chromagram display image.
+
+    Returns a pyplot colormesh displaying the spectrogram data
+    in 12 chroma pitch frequency bins, with normalised intensity scale: [0, 1].
+
+    :param spec: 2D spectrogram array with dimensions (time, frequency).
+    :type spec: NDArray[float64]
+    :param n_fft: FFT window size.
+    :type n_fft: int
+    :param hop_size: Number of samples between frames.
+    :type hop_size: int
+    :param sample_rate: Audio sample rate in Hz.
+    :type sample_rate: int
+    :param base_c: Whether to base the chromagram on C (True) or A (False), default is True (C).
+    :type base_c: bool, optional
+    :param cmap: Matplotlib colormap for the image, default is "inferno".
+    :type cmap: str or Colormap, optional
+    :param ax: Axes to plot on, default is `plt.gca()`.
+    :type ax: Axes, optional
+    """
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
+    )
+    freqs = np.arange(N_CHROMA)
+    chroma = features.create_chromagram(
+        spec, N_CHROMA, n_fft, sample_rate, base_c
+    )
+    chroma /= np.max(chroma)
+    ax.set_ylabel("Chroma pitch")
+    ax.set_yticks(np.arange(N_CHROMA), labels=C_NOTES if base_c else A_NOTES)
+    return _do_create_display(times, freqs, chroma, cmap, ax)
+
+
+def create_display_mel(
+    spec: NDArray[float64],
+    n_fft: int,
+    hop_size: int,
+    sample_rate: int,
+    n_mel: int = 128,
+    max_db: float = 60.0,
+    cmap: str | Colormap = "inferno",
+    ax: Optional[Axes] = None,
+):
+    """
+    Create a mel spectrogram display image.
+
+    Returns a pyplot colormesh displaying the spectrogram data
+    in `n_mel` mel scale frequency bins, with decibel scale: [+0 dB, -`max_db` dB].
+
+    The frequency bins are in Hz, spaced evenly on the mel scale.
+
+    :param spec: 2D spectrogram array with dimensions (time, frequency).
+    :type spec: NDArray[float64]
+    :param n_fft: FFT window size.
+    :type n_fft: int
+    :param hop_size: Number of samples between frames.
+    :type hop_size: int
+    :param sample_rate: Audio sample rate in Hz.
+    :type sample_rate: int
+    :param n_mel: Amount of mel frequency bins, default is 128.
+    :type n_mel: int, optional
+    :param max_db: Maximum displayed decibel range, default is 60.0.
+    :type max_db: float, optional
+    :param cmap: Matplotlib colormap for the image, default is "inferno".
+    :type cmap: str or Colormap, optional
+    :param ax: Axes to plot on, default is `plt.gca()`.
+    :type ax: Axes, optional
+    """
+    mel = features.create_mel_spectrogram(spec, n_mel, n_fft, sample_rate)
+    max_f = sample_rate // 2
+    mel_freqs = utils.mel_frequencies(n_mel, max_f)
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
+    )
+    S_db = _db_scale(mel, max_db)
+    ax.set_ylabel("Frequency [Hz]")
+    return _do_create_display(times, mel_freqs, S_db, cmap, ax)
+
+
+def display_figure(
+    spec: NDArray[float64],
+    n_fft: int,
+    hop_size: int,
+    sample_rate: int,
+    max_db: float = 60.0,
+    cmap: str | Colormap = "inferno",
+    figsize: tuple[int, int] = (10, 4),
+    savefile: Optional[str] = None,
+    spec_type: Literal["spec", "chroma", "mel"] = "spec",
+    base_c: bool = True,
+    n_mel: int = 128,
+):
+    """
+    Create a pyplot figure with the spectrogram display and a decibel colorbar.
+
+    Returns the figure object and saves the figure if `savefile` is specified.
+
+    :param spec: 2D spectrogram array with dimensions (time, frequency).
+    :type spec: NDArray[float64]
+    :param n_fft: FFT window size.
+    :type n_fft: int
+    :param hop_size: Number of samples between frames.
+    :type hop_size: int
+    :param sample_rate: Audio sample rate in Hz.
+    :type sample_rate: int
+    :param max_db: Maximum displayed decibel range, default is 60.0.
+    :type max_db: float, optional
+    :param cmap: Matplotlib colormap for the image, default is "inferno".
+    :type cmap: str or Colormap, optional
+    :param figsize: Figure size, default is (10, 4).
+    :type figsize: tuple[int, int], optional
+    :param savefile: Saved spectrogram filename, default is None (don't save).
+    :type savefile: str, optional
+    :param spec_type: Type of spectrogram to display (regular, chromagram, mel spectrogram), default is "spec" (regular).
+    :type spec_type: {"spec", "chroma", "mel"}, optional
+    :param base_c: [chromagram only] Whether to base the chroma pitch bins on C (True) or A (False), default is True (C).
+    :type base_c: bool, optional
+    :param n_mel: [mel spectrogram only] Amount of mel scale frequency bins, default is 128.
+    :type n_mel: int, optional
+    """
+    fig, ax = plt.subplots(figsize=figsize, layout="constrained")
+    match spec_type:
+        case "spec":
+            im = create_display(
+                spec, n_fft, hop_size, sample_rate, max_db, cmap, ax
+            )
+            fig.suptitle("Spectrogram")
+            fig.colorbar(im, format="%+2.f dB")
+        case "chroma":
+            im = create_display_chroma(
+                spec, n_fft, hop_size, sample_rate, base_c, cmap, ax
+            )
+            fig.suptitle("Chromagram")
+            fig.colorbar(im, label="Intensity")
+        case "mel":
+            im = create_display_mel(
+                spec, n_fft, hop_size, sample_rate, n_mel, max_db, cmap, ax
+            )
+            fig.suptitle("Mel Spectrogram")
+            fig.colorbar(im, format="%+2.f dB")
+        case _:
+            raise ValueError(
+                "`spec_type` must be either 'spec', 'chroma' or 'mel'."
+                "Received: '{}'".format(spec_type)
+            )
+    if savefile:
+        fig.savefig(savefile)
+    return fig

@@ -53,7 +53,6 @@ clean:
 clean-caches:
     rm -rf __pycache__
     rm -rf tests/__pycache__
-    rm -rf visualization/__pycache__
     rm -rf .pytest_cache
 
 clean-all:

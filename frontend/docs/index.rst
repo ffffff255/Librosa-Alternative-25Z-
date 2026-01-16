@@ -16,6 +16,6 @@ documentation for details.
    :caption: Contents:
    
    main
-   visualization
+   display
    audio_io
    features
