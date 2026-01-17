@@ -46,9 +46,11 @@ def _db_scale(spec: NDArray[float64], max_db: float) -> NDArray[float64]:
 
 
 def _do_create_display(
-    times: NDArray[float64],
-    freqs: NDArray[float64],
     spec: NDArray[float64],
+    hop_size: int,
+    sample_rate: int,
+    n_fft: int,
+    freqs: NDArray[float64],
     cmap: str | Colormap = "inferno",
     ax: Optional[Axes] = None,
 ):
@@ -59,6 +61,9 @@ def _do_create_display(
             "`ax` must be an instance of `matplotlib.axes.Axes`. "
             "Found `type(axes)=={}`".format(type(ax))
         )
+    times = _frames_to_time(
+        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
+    )
     ax.set_xlabel("Time [s]")
     return ax.pcolormesh(times, freqs, spec, cmap=cmap)
 
@@ -74,7 +79,7 @@ def create_display(
 ):
     """Create a spectrogram display image.
 
-    Returns a pyplot colormesh displaying the spectrogram data
+    Returns a pyplot colormesh displaying the given spectrogram data
     in decibel scale: [+0 dB, -`max_db` dB].
 
     :param spec: 2D spectrogram array with dimensions (time, frequency).
@@ -92,37 +97,39 @@ def create_display(
     :param ax: Axes to plot on, default is `plt.gca()`.
     :type ax: Axes, optional
     """
-    times = _frames_to_time(
-        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
-    )
     freqs = np.fft.rfftfreq(n_fft, d=1 / sample_rate)
     S_db = _db_scale(spec, max_db)
     ax.set_ylabel("Frequency [Hz]")
-    return _do_create_display(times, freqs, S_db, cmap, ax)
+    return _do_create_display(
+        S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
+    )
 
 
 def create_display_chroma(
-    spec: NDArray[float64],
+    chroma: NDArray[float64],
     n_fft: int,
     hop_size: int,
     sample_rate: int,
+    n_chroma: int = N_CHROMA,
     base_c: bool = True,
     cmap: str | Colormap = "inferno",
     ax: Optional[Axes] = None,
 ):
     """Create a chromagram display image.
 
-    Returns a pyplot colormesh displaying the spectrogram data
-    in 12 chroma pitch frequency bins, with normalised intensity scale: [0, 1].
+    Returns a pyplot colormesh displaying the given chromagram data
+    in `n_chroma` chroma pitch frequency bins, with normalised intensity scale: [0, 1].
 
-    :param spec: 2D spectrogram array with dimensions (time, frequency).
-    :type spec: NDArray[float64]
+    :param chroma: 2D chromagram array with dimensions (time, chroma pitch).
+    :type chroma: NDArray[float64]
     :param n_fft: FFT window size.
     :type n_fft: int
     :param hop_size: Number of samples between frames.
     :type hop_size: int
     :param sample_rate: Audio sample rate in Hz.
     :type sample_rate: int
+    :param n_chroma: Amount of chroma pitch bins, default is 12.
+    :type n_chroma: int, optional
     :param base_c: Whether to base the chromagram on C (True) or A (False), default is True (C).
     :type base_c: bool, optional
     :param cmap: Matplotlib colormap for the image, default is "inferno".
@@ -130,21 +137,17 @@ def create_display_chroma(
     :param ax: Axes to plot on, default is `plt.gca()`.
     :type ax: Axes, optional
     """
-    times = _frames_to_time(
-        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
-    )
-    freqs = np.arange(N_CHROMA)
-    chroma = features.create_chromagram(
-        spec, N_CHROMA, n_fft, sample_rate, base_c
-    )
-    chroma /= np.max(chroma)
+    freqs = np.arange(n_chroma)
     ax.set_ylabel("Chroma pitch")
-    ax.set_yticks(np.arange(N_CHROMA), labels=C_NOTES if base_c else A_NOTES)
-    return _do_create_display(times, freqs, chroma, cmap, ax)
+    if n_chroma == N_CHROMA:
+        ax.set_yticks(freqs, labels=C_NOTES if base_c else A_NOTES)
+    return _do_create_display(
+        chroma, hop_size, sample_rate, n_fft, freqs, cmap, ax
+    )
 
 
 def create_display_mel(
-    spec: NDArray[float64],
+    mel_spec: NDArray[float64],
     n_fft: int,
     hop_size: int,
     sample_rate: int,
@@ -156,10 +159,10 @@ def create_display_mel(
     """
     Create a mel spectrogram display image.
 
-    Returns a pyplot colormesh displaying the spectrogram data
+    Returns a pyplot colormesh displaying the given mel spectrogram data
     in `n_mel` mel scale frequency bins, with decibel scale: [+0 dB, -`max_db` dB].
 
-    The frequency bins are in Hz, spaced evenly on the mel scale.
+    The frequencies are expressed in Hz, spaced evenly on the mel scale.
 
     :param spec: 2D spectrogram array with dimensions (time, frequency).
     :type spec: NDArray[float64]
@@ -178,15 +181,13 @@ def create_display_mel(
     :param ax: Axes to plot on, default is `plt.gca()`.
     :type ax: Axes, optional
     """
-    mel = features.create_mel_spectrogram(spec, n_mel, n_fft, sample_rate)
     max_f = sample_rate // 2
-    mel_freqs = utils.mel_frequencies(n_mel, max_f)
-    times = _frames_to_time(
-        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
-    )
-    S_db = _db_scale(mel, max_db)
+    freqs = utils.mel_frequencies(n_mel, max_f)
+    S_db = _db_scale(mel_spec, max_db)
     ax.set_ylabel("Frequency [Hz]")
-    return _do_create_display(times, mel_freqs, S_db, cmap, ax)
+    return _do_create_display(
+        S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
+    )
 
 
 def display_figure(
@@ -199,11 +200,15 @@ def display_figure(
     figsize: tuple[int, int] = (10, 4),
     savefile: Optional[str] = None,
     spec_type: Literal["spec", "chroma", "mel"] = "spec",
+    n_chroma: int = N_CHROMA,
     base_c: bool = True,
     n_mel: int = 128,
 ):
     """
     Create a pyplot figure with the spectrogram display and a decibel colorbar.
+
+    Note that if `spec_type` is 'chroma' or 'mel', `spec` should be
+    a chromagram or mel spectrogram, respectively.
 
     Returns the figure object and saves the figure if `savefile` is specified.
 
@@ -225,6 +230,8 @@ def display_figure(
     :type savefile: str, optional
     :param spec_type: Type of spectrogram to display (regular, chromagram, mel spectrogram), default is "spec" (regular).
     :type spec_type: {"spec", "chroma", "mel"}, optional
+    :param n_chroma: Amount of chroma pitch bins, default is 12.
+    :type n_chroma: int, optional
     :param base_c: [chromagram only] Whether to base the chroma pitch bins on C (True) or A (False), default is True (C).
     :type base_c: bool, optional
     :param n_mel: [mel spectrogram only] Amount of mel scale frequency bins, default is 128.
@@ -240,7 +247,7 @@ def display_figure(
             fig.colorbar(im, format="%+2.f dB")
         case "chroma":
             im = create_display_chroma(
-                spec, n_fft, hop_size, sample_rate, base_c, cmap, ax
+                spec, n_fft, hop_size, sample_rate, n_chroma, base_c, cmap, ax
             )
             fig.suptitle("Chromagram")
             fig.colorbar(im, label="Intensity")

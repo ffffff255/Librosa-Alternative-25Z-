@@ -13,6 +13,11 @@ def main():
     n_fft = 2**10
     hop = n_fft // 4
     spec = features.create_spectrogram(samples, sample_rate, n_fft, hop)
+    match spec_type:
+        case "chroma":
+            spec = features.create_chromagram(spec, n_chroma=12, n_fft=n_fft, sr=sample_rate)
+        case "mel":
+            spec = features.create_mel_spectrogram(spec, n_mel=128, n_fft=n_fft, sr=sample_rate)
     display.display_figure(spec, n_fft, hop, sample_rate, savefile="spectrogram.png", spec_type=spec_type)
     plt.show()
 

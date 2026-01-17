@@ -1,4 +1,3 @@
-
 from numpy import float64, ndarray, dtype
 from ._backend import librosa_alternative_backend as backend  # type: ignore
 
@@ -69,6 +68,8 @@ def create_chromagram(
     Maps a spectrogram onto the 12 pitch classes (chromatic scale) by
     aggregating energy in each semitone, useful for music analysis tasks.
 
+    The chromagram values are normalised to a scale of [0, 1].
+
     :param spectra: 2D spectrogram array with shape
       (time_frames, frequency_bins).
     :type spectra: ndarray[tuple[int, int], dtype[float64]]
@@ -84,4 +85,7 @@ def create_chromagram(
     :return: 2D chromagram array with shape (time_frames, n_chroma).
     :rtype: ndarray[tuple[int, int], dtype[float64]]
     """
-    return backend.create_chroma_fft(spectra, n_chroma, n_fft, sr, base_c)
+    chroma = backend.create_chroma_fft(spectra, n_chroma, n_fft, sr, base_c)
+    # low-end backend apparently isn't faster than numpy here
+    chroma /= chroma.max()
+    return chroma
