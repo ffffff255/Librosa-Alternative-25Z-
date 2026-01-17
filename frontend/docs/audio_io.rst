@@ -1,7 +1,7 @@
 IO module
 ====================
 
-.. automodule:: audio_io
+.. automodule:: frontend.audio_io
    :members:
    :undoc-members:
    :show-inheritance:

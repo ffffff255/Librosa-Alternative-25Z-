@@ -17,5 +17,6 @@ librosa_alternative.egg-info
 frontend/_backend/*
 build/*
 dist/*
+__pycache__/*
 backend/librosa_alternative_backend.pyi
 .venv

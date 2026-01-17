@@ -1,7 +1,7 @@
 Spectral features module
 ====================
 
-.. automodule:: features
+.. automodule:: frontend.features
    :members:
    :undoc-members:
    :show-inheritance:
