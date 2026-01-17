@@ -46,5 +46,6 @@ html_theme_options = {
 }
 
 
-sys.path.insert(0, os.path.abspath(".."))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+print(os.path.abspath(".."))
+sys.path.insert(0, os.path.abspath("../.."))
+# sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

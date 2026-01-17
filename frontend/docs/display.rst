@@ -1,7 +1,7 @@
 Display module
 ====================
 
-.. automodule:: display
+.. automodule:: frontend.display
    :members:
    :undoc-members:
    :show-inheritance:
