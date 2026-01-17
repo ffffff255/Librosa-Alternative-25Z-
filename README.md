@@ -10,26 +10,7 @@ W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy bra
 
 
 ## Kompilacja biblioteki do .whl:
-### Linux
-```shell
-just build-whole
-cd frontend
-uv sync --inexact
-source .venv/bin/activate
-cd ..
-```
-Plik .whl znajduje się w `frontend/dist`.
-
----
-### Windows
-```console
-just build-whole
-cd frontend
-uv sync --inexact
-.venv\Scripts\activate
-cd ..
-```
-Plik .whl znajduje się w `frontend\dist`.
+Po wykonaniu polecenia `just build-whole` plik .whl znajduje się w `frontend/dist`.
 
 ## Generowanie dokumentacji
 Dokumentację powinno się generować po zbudowaniu aplikacji komendą `just build-whole`.
@@ -40,13 +21,12 @@ cd backend
 RUSTDOCFLAGS="--crate-type rlib" cargo doc
 python3 -m http.server -d target/doc
 ```
-Dokumentację można przeglądać pod adresem http://localhost:8000/backend.
+Dokumentację można przeglądać pod adresem http://localhost:8000/librosa_alternative_backend/.
 #### Python
 ```shell
-cd frontend
-uv sync --inexact
-source .venv/bin/activate # Można pominąć jeśli już jesteśmy w środowisku wirtualnym
-cd docs
+uv sync
+source .venv/bin/activate
+cd frontend/docs
 make html
 python3 -m http.server -d _build/html 8000
 ```
@@ -60,16 +40,12 @@ cd backend
 cargo doc --no-deps
 python -m http.server -d target\doc
 ```
-Dokumentację można przeglądać pod adresem http://localhost:8000/backend.
+Dokumentację można przeglądać pod adresem http://localhost:8000/librosa_alternative_backend/.
 #### Python
 ```console
-cd frontend
-uv sync --inexact
-
-:: Poniższą linijkę można pominąć jeśli już jesteśmy w środowisku wirtualnym
+uv sync
 .venv\Scripts\activate
-
-cd docs
+cd frontend\docs
 make html
 python -m http.server -d _build\html 8000
 ```

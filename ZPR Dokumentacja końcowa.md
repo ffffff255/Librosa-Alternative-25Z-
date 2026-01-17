@@ -22,7 +22,8 @@ Całą funkcjonalność założoną w dokumentacji wstępnej udało się zrealiz
 + wygenerowanie spektrogramu mela dla wczytanych próbek
 
 ## Nieprzewidziane przeszkody
-Spakowanie biblioteki rustowej do pythonowego .whl sprawiło więcej problemu niż można się było spodziewać.
+Spakowanie biblioteki rustowej do pythonowego .whl sprawiło więcej problemu niż można się było spodziewać.  
+Stworzenie odpowiedniego `justfile` dla Windows wymagało rozwiązywania niedorzecznie dużej liczby usterek przez przeróżne obejścia.
 
 ## Co się zmieniło względem planowanego rozwiązania
 Niektóre obliczenia (np. normalizacja chromagramu) okazały się mieć podobny narzut wykonania przy użyciu `numpy` jak i w niskopoziomowym backendzie, dlatego (również z uwagi na presję czasu powiązaną z innymi projektami) zdecydowaliśmy się na prostszą opcję wykonania ich we frontendzie.
