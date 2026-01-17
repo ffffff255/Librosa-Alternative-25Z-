@@ -37,7 +37,7 @@ test-all:
     just test-backend
     just test-frontend
 
-# 8️⃣ Clean build artifacts
+# Clean build artifacts
 clean:
     rm -rf backend/target
     rm -rf .venv

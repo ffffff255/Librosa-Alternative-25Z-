@@ -1,4 +1,4 @@
-from frontend.display import (
+from librosa_alternative.display import (  # type: ignore
     _samples_to_time,
     _frames_to_samples,
     _frames_to_time,
