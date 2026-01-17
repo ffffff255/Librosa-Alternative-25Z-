@@ -17,7 +17,8 @@ def mel_frequencies(
     :type n_mel: int > 0
     :param f_max: Maximum frequency (Hz).
     :type f_max: float >= 0
-    :return: Vector of `n_mels` frequencies in Hz uniformly spaced on the Mel axis.
+    :return: Vector of `n_mels` frequencies in Hz
+    uniformly spaced on the Mel axis.
     :rtype: ndarray[tuple[int, int], dtype[float64]]
     """
     return backend.mel_frequencies(n_mel, f_max)

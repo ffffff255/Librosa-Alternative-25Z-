@@ -1,4 +1,4 @@
-from . import features, utils
+from . import utils
 import matplotlib.pyplot as plt
 from matplotlib.colors import Colormap
 from matplotlib.axes import Axes
@@ -118,7 +118,8 @@ def create_display_chroma(
     """Create a chromagram display image.
 
     Returns a pyplot colormesh displaying the given chromagram data
-    in `n_chroma` chroma pitch frequency bins, with normalised intensity scale: [0, 1].
+    in `n_chroma` chroma pitch frequency bins,
+    with normalised intensity scale: [0, 1].
 
     :param chroma: 2D chromagram array with dimensions (time, chroma pitch).
     :type chroma: NDArray[float64]
@@ -130,7 +131,8 @@ def create_display_chroma(
     :type sample_rate: int
     :param n_chroma: Amount of chroma pitch bins, default is 12.
     :type n_chroma: int, optional
-    :param base_c: Whether to base the chromagram on C (True) or A (False), default is True (C).
+    :param base_c: Whether to base the chromagram on C (True) or A (False),
+    default is True (C).
     :type base_c: bool, optional
     :param cmap: Matplotlib colormap for the image, default is "inferno".
     :type cmap: str or Colormap, optional
@@ -160,7 +162,8 @@ def create_display_mel(
     Create a mel spectrogram display image.
 
     Returns a pyplot colormesh displaying the given mel spectrogram data
-    in `n_mel` mel scale frequency bins, with decibel scale: [+0 dB, -`max_db` dB].
+    in `n_mel` mel scale frequency bins,
+    with decibel scale: [+0 dB, -`max_db` dB].
 
     The frequencies are expressed in Hz, spaced evenly on the mel scale.
 
@@ -228,13 +231,16 @@ def display_figure(
     :type figsize: tuple[int, int], optional
     :param savefile: Saved spectrogram filename, default is None (don't save).
     :type savefile: str, optional
-    :param spec_type: Type of spectrogram to display (regular, chromagram, mel spectrogram), default is "spec" (regular).
+    :param spec_type: Type of spectrogram to display
+    (regular, chromagram, mel spectrogram), default is "spec" (regular).
     :type spec_type: {"spec", "chroma", "mel"}, optional
     :param n_chroma: Amount of chroma pitch bins, default is 12.
     :type n_chroma: int, optional
-    :param base_c: [chromagram only] Whether to base the chroma pitch bins on C (True) or A (False), default is True (C).
+    :param base_c: [chromagram only] Whether to base the chroma pitch bins
+    on C (True) or A (False), default is True (C).
     :type base_c: bool, optional
-    :param n_mel: [mel spectrogram only] Amount of mel scale frequency bins, default is 128.
+    :param n_mel: [mel spectrogram only] Amount of mel scale frequency bins,
+    default is 128.
     :type n_mel: int, optional
     """
     fig, ax = plt.subplots(figsize=figsize, layout="constrained")

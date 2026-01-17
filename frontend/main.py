@@ -2,8 +2,13 @@ from . import audio_io, features, display
 import matplotlib.pyplot as plt
 import sys
 
+
 def main():
-    """Command line arguments: main [audio file path] [spectrogram type {"spec", "chroma", "mel"}]"""
+    """Example script using the library.
+
+    Command line arguments:
+    main [audio file path] [spectrogram type {"spec", "chroma", "mel"}]
+    """
     filename = sys.argv[1]
     try:
         spec_type = sys.argv[2]
@@ -15,11 +20,23 @@ def main():
     spec = features.create_spectrogram(samples, sample_rate, n_fft, hop)
     match spec_type:
         case "chroma":
-            spec = features.create_chromagram(spec, n_chroma=12, n_fft=n_fft, sr=sample_rate)
+            spec = features.create_chromagram(
+                spec, n_chroma=12, n_fft=n_fft, sr=sample_rate
+            )
         case "mel":
-            spec = features.create_mel_spectrogram(spec, n_mel=128, n_fft=n_fft, sr=sample_rate)
-    display.display_figure(spec, n_fft, hop, sample_rate, savefile="spectrogram.png", spec_type=spec_type)
+            spec = features.create_mel_spectrogram(
+                spec, n_mel=128, n_fft=n_fft, sr=sample_rate
+            )
+    display.display_figure(
+        spec,
+        n_fft,
+        hop,
+        sample_rate,
+        savefile="spectrogram.png",
+        spec_type=spec_type,
+    )
     plt.show()
+
 
 if __name__ == "__main__":
     main()
