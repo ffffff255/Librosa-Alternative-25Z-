@@ -6,7 +6,6 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 import os
-from pathlib import Path
 import sys
 
 project = "librosa-alternative"
@@ -46,6 +45,5 @@ html_theme_options = {
 }
 
 
-print(os.path.abspath(".."))
 sys.path.insert(0, os.path.abspath("../.."))
 # sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
