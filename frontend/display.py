@@ -48,6 +48,9 @@ def _frames_to_time(
 
 
 def _db_scale(spec: NDArray[float64], max_db: float) -> NDArray[float64]:
+    """Convert power values to a relative decibel scale.
+
+    Returns values in [+0 dB, -`max_db` dB] scale."""
     ref = np.log10(np.maximum(np.max(spec), F64_MIN))
     spec_db = 10.0 * (np.log10(np.maximum(np.abs(spec), F64_MIN)) - ref)
     return np.maximum(spec_db, -max_db)
@@ -252,7 +255,7 @@ def display_figure(
     :type n_mel: int, optional
     """
     fig, ax = plt.subplots(figsize=figsize, layout="constrained")
-    # Checking strings for axis formatting is how librosa does it anyway, so...
+    # Passing strings for axis formatting is how librosa does it anyway, so...
     # We decided that making an entire class hierarchy
     # for spectrograms is unnecessary.
     # It'd also be hard to verify whether an
