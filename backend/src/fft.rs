@@ -162,15 +162,17 @@ impl Filter for MelFilter {
     }
 }
 
-/// Applies the Hann window function to the given buffer
+/// Computes the Hann window values
 /// # Arguments
-/// + `buffer` - the buffer to apply the window function to
 /// + `window_size` - the window size to use
-fn apply_hann_window(buffer: &mut [ComplexReal], window_size: Real) {
-    buffer.par_iter_mut().enumerate().for_each(|(idx, v)| {
-        let hanning_val = (idx as Real * PI / (window_size - 1.0)).sin().powf(2.0);
-        *v *= hanning_val;
-    });
+fn compute_hann_window(window_size: usize) -> Array1<Real> {
+    let window_size_f = window_size as Real;
+    Array1::from_vec(
+        (0..window_size)
+            .into_par_iter()
+            .map(|idx| (idx as Real * PI / (window_size_f - 1.0)).sin().powf(2.0))
+            .collect::<Vec<Real>>(),
+    )
 }
 
 /// Calculates the magnitude for each value in a buffer, replacing the original value
@@ -201,7 +203,7 @@ pub fn create_spectrogram(
     // Prepare the fft algorithm
     let mut planner: FftPlanner<Real> = FftPlanner::new();
     let fft = planner.plan_fft_forward(window_size);
-
+    let hann_window = compute_hann_window(window_size);
     // Map samples to complex
     let complex_samples: Vec<ComplexReal> = samples
         .into_par_iter()
@@ -211,11 +213,13 @@ pub fn create_spectrogram(
         .par_windows(window_size)
         .step_by(hop_size)
         .map(|f| {
-            // let mut buffer = spectrogram_vector.slice_mut(s![idx, ..]);
-            // buffer.assign(&ArrayView1::from(&f));
-            // let buffer_slice = buffer.as_slice_mut().unwrap();
             let mut buffer_slice = f.to_vec();
-            apply_hann_window(&mut buffer_slice, window_size as Real);
+            buffer_slice
+                .iter_mut()
+                .zip(hann_window.iter())
+                .for_each(|(b, v)| {
+                    *b *= v;
+                });
             fft.process(&mut buffer_slice);
             convert_complex_to_magnitude(&mut buffer_slice);
             Array1::from_vec(
