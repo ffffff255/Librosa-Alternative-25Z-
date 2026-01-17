@@ -10,6 +10,7 @@ from typing import Optional, Literal
 A_NOTES = ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"]
 C_NOTES = A_NOTES[3:] + A_NOTES[:3]
 N_CHROMA = len(A_NOTES)
+F64_MIN = np.finfo(float64).smallest_subnormal
 
 
 def _frames_to_samples(
@@ -47,12 +48,9 @@ def _frames_to_time(
 
 
 def _db_scale(spec: NDArray[float64], max_db: float) -> NDArray[float64]:
-    ref = np.max(spec)
-    spec_db = 10.0 * (
-        np.log10(np.maximum(1e-10, np.abs(spec)))
-        - np.log10(np.maximum(1e-10, ref))
-    )
-    return np.maximum(spec_db, np.max(spec_db) - max_db)
+    ref = np.log10(np.maximum(np.max(spec), F64_MIN))
+    spec_db = 10.0 * (np.log10(np.maximum(np.abs(spec), F64_MIN)) - ref)
+    return np.maximum(spec_db, -max_db)
 
 
 def _do_create_display(
