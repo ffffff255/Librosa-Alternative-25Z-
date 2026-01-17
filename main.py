@@ -1,4 +1,4 @@
-from . import audio_io, features, display
+from librosa_alternative import audio_io, features, display  # type: ignore
 import matplotlib.pyplot as plt
 import sys
 
