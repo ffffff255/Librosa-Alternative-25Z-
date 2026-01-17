@@ -15,13 +15,20 @@ N_CHROMA = len(A_NOTES)
 def _frames_to_samples(
     frame_id: NDArray[int_], hop_length: int, n_fft: Optional[int] = None
 ) -> NDArray[int_]:
-    """Convert frame indices to sample indices."""
+    """Convert frame indices to sample indices.
+
+    Returns `frame_id` * `hop_length` + `offset`,
+
+    where `offset` is `n_fft//2` or 0 if `n_fft` is None.
+    """
     offset = 0 if n_fft is None else int(n_fft // 2)
     return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
 
 
 def _samples_to_time(sample_id: NDArray[int_], sr: float):
-    """Convert sample indices to time in seconds."""
+    """Convert sample indices to time in seconds.
+
+    Returns `sample_id` / `sr`."""
     return np.asanyarray(sample_id) / float(sr)
 
 
@@ -31,18 +38,21 @@ def _frames_to_time(
     sr: float,
     n_fft: Optional[int] = None,
 ):
-    """Convert frame indices to time in seconds."""
+    """Convert frame indices to time in seconds.
+
+    See `_samples_to_time` and `_frames_to_samples`."""
     return _samples_to_time(
         _frames_to_samples(frame_id, hop_length, n_fft), sr
     )
 
 
 def _db_scale(spec: NDArray[float64], max_db: float) -> NDArray[float64]:
+    ref = np.max(spec)
     spec_db = 10.0 * (
         np.log10(np.maximum(1e-10, np.abs(spec)))
-        - np.log10(np.maximum(1e-10, np.max(spec)))
+        - np.log10(np.maximum(1e-10, ref))
     )
-    return np.maximum(spec_db, spec_db.max() - max_db)
+    return np.maximum(spec_db, np.max(spec_db) - max_db)
 
 
 def _do_create_display(

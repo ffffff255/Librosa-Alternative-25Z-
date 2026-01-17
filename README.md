@@ -12,22 +12,22 @@ W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy bra
 ## Kompilacja biblioteki do .whl:
 ### Linux
 ```shell
+just build-whole
 cd frontend
 uv sync --inexact
 source .venv/bin/activate
 cd ..
-just build-whole
 ```
 Plik .whl znajduje się w `frontend/dist`.
 
 ---
 ### Windows
 ```console
+just build-whole
 cd frontend
 uv sync --inexact
 .venv\Scripts\activate
 cd ..
-just build-whole
 ```
 Plik .whl znajduje się w `frontend\dist`.
 
@@ -84,4 +84,3 @@ Komenda działa przy założeniu, że jesteśmy w środowisku wirtualnym:
 ```shell
 just test-frontend
 ```
-*Ze względu na to, że testy do frontendu są tylko przykładowe, nie wymagają one kompilacji backendu. Zmieni się to, kiedy testy będą rzeczywiście testować funkcjonalność biblioteki.*
