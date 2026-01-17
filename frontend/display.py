@@ -252,10 +252,12 @@ def display_figure(
     :type n_mel: int, optional
     """
     fig, ax = plt.subplots(figsize=figsize, layout="constrained")
-    # checking strings for axis formatting is how librosa does it anyway, so...
-    # we decided that making an entire class hierarchy for spectrograms is unnecessary
-    # it'd also be hard to verify whether an e.g. MelSpectrogram class actually receives
-    # mel spectrogram data
+    # Checking strings for axis formatting is how librosa does it anyway, so...
+    # We decided that making an entire class hierarchy
+    # for spectrograms is unnecessary.
+    # It'd also be hard to verify whether an
+    # e.g. MelSpectrogram class actually receives
+    # mel spectrogram data.
     match spec_type:
         case "spec":
             im = create_display(
