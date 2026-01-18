@@ -110,7 +110,8 @@ def create_display(
     """
     freqs = np.fft.rfftfreq(n_fft, d=1 / sample_rate)
     S_db = _db_scale(spec, max_db)
-    ax.set_ylabel("Frequency [Hz]")
+    if ax is not None:
+        ax.set_ylabel("Frequency [Hz]")
     return _do_create_display(
         S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
     )
@@ -151,9 +152,10 @@ def create_display_chroma(
     :type ax: Axes, optional
     """
     freqs = np.arange(n_chroma)
-    ax.set_ylabel("Chroma pitch")
-    if n_chroma == N_CHROMA:
-        ax.set_yticks(freqs, labels=C_NOTES if base_c else A_NOTES)
+    if ax is not None:
+        ax.set_ylabel("Chroma pitch")
+        if n_chroma == N_CHROMA:
+            ax.set_yticks(freqs, labels=C_NOTES if base_c else A_NOTES)
     return _do_create_display(
         chroma, hop_size, sample_rate, n_fft, freqs, cmap, ax
     )
@@ -198,7 +200,8 @@ def create_display_mel(
     max_f = sample_rate // 2
     freqs = utils.mel_frequencies(n_mel, max_f)
     S_db = _db_scale(mel_spec, max_db)
-    ax.set_ylabel("Frequency [Hz]")
+    if ax is not None:
+        ax.set_ylabel("Frequency [Hz]")
     return _do_create_display(
         S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
     )

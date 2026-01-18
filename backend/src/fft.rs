@@ -214,6 +214,7 @@ pub fn create_spectrogram(
         .step_by(hop_size)
         .map(|f| {
             let mut buffer_slice = f.to_vec();
+            // Can't just use .dot since fft needs a vec
             buffer_slice
                 .iter_mut()
                 .zip(hann_window.iter())
