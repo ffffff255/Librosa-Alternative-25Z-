@@ -52,7 +52,7 @@ impl Filter for ChromaFilter {
     fn create_filter(&self) -> Array2<Real> {
         // TODO clean this up a bit
         let n_freqs = 1 + self.window_size / 2;
-        let freqs: Array1<Real> = rfft_freq(self.window_size, self.sr as Real);
+        let freqs: Array1<Real> = Array1::linspace(0.0, self.sr as Real / 2.0, n_freqs);
 
         //  Map frequencies to octaves, but handle the 0Hz (DC) case
         let frqbins = hz_to_octs(&freqs, 0.0, self.n_chroma).mapv(|x| x * self.n_chroma_f);
