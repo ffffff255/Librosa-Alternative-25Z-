@@ -34,7 +34,7 @@ W kodzie backendowym znajdują się dwie struktury implementujące tę samą ce
 ```
 Modułów `lib.rs` i `python.rs` nie ma sensu testować, ponieważ `lib.rs` tylko reeksportuje funkcje, a `python.rs` zawiera tylko wrappery na rustowe funkcje do pythona.
 ## Frontend:
-Frontend zawiera tylko wrappery na funkcje backendowe, które już są przetestowane na backendzie — nie ma sensu ich testować, i funkcje do wizualizacji - trudne do przetestowania jednostkowo.
+Frontend zawiera tylko wrappery na funkcje backendowe, które już są przetestowane na backendzie — nie ma sensu ich testować, i funkcje do wizualizacji - trudne do przetestowania jednostkowo. Funkcje pomocnicze w `display.py` na frontendzie zostały przetestowane.
 ### Wyniki narzędzia cloc:
 ```
 -------------------------------------------------------------------------------
