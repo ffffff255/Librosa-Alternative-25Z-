@@ -14,7 +14,11 @@ def main() -> None:
         spec_type = sys.argv[2]
     except IndexError:
         spec_type = "spec"
-    samples, sample_rate = audio_io.load_file(filename)
+    result = audio_io.load_file(filename)
+    if result is None:
+        print("Could not load file")
+        return
+    samples, sample_rate = result
     n_fft = 2**10
     hop = n_fft // 4
     spec = features.create_spectrogram(samples, sample_rate, n_fft, hop)

@@ -30,7 +30,7 @@ dev = ["pytest>=9.0.1", "sphinx>=9.0.0", "ruff>=0.14.11", "maturin>=1.9.6"]
 target-version = "py312"
 
 # Select relevant rules
-select = [
+lint.select = [
     "ANN", # type annotations
     "ARG", # falke8 unused arguments
     "B",   # flake8-bugbear
@@ -57,5 +57,5 @@ select = [
     "W",    # Warning
     "YTT",  # flake8-2020 
 ]
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "./frontend/tests/*.py" = ["ANN", "S"]
