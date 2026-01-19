@@ -1,5 +1,6 @@
-from numpy import float64, ndarray, dtype
-from ._backend import librosa_alternative_backend as backend  # type: ignore
+from numpy import dtype, float64, ndarray
+
+from ._backend import librosa_alternative_backend as backend  # type: F821
 
 
 def create_spectrogram(
@@ -25,7 +26,10 @@ def create_spectrogram(
     :rtype: ndarray[tuple[int, int], dtype[float64]]
     """
     return backend.create_spectrogram(
-        samples, sample_rate, window_size, hop_size
+        samples,
+        sample_rate,
+        window_size,
+        hop_size,
     )
 
 

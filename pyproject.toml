@@ -13,14 +13,47 @@ dependencies = ["matplotlib>=3.10.7"]
 [tool.setuptools]
 package-dir = { "librosa_alternative" = "frontend" }
 
-packages = [
-    "librosa_alternative",
-    "librosa_alternative._backend",
+packages = ["librosa_alternative", "librosa_alternative._backend"]
+py-modules = [
+    "librosa_alternative.audio_io",
+    "librosa_alternative.features",
+    "librosa_alternative.display",
 ]
-py-modules = ["librosa_alternative.audio_io", "librosa_alternative.features", "librosa_alternative.display"]
 include-package-data = true
 [tool.setuptools.package-data]
 "librosa_alternative._backend" = ["*.so"]
 
 [dependency-groups]
 dev = ["pytest>=9.0.1", "sphinx>=9.0.0", "ruff>=0.14.11", "maturin>=1.9.6"]
+
+[tool.ruff]
+target-version = "py312"
+
+# Select relevant rules
+select = [
+    "ANN", # type annotations
+    "ARG", # falke8 unused arguments
+    "B",   # flake8-bugbear
+    "COM", # flake8-commas (specifically trailing commas)
+    "C4",  # flake8-comprehensions
+    # "D",    # pydocstyle
+    "E",    # Error
+    "ERA",  # eradicate commented out code
+    "F",    # pyflakes
+    "FIX",  # flake8 fixme
+    "I",    # isort
+    "ISC",  # flake8-implicit-str-concat
+    "N",    # pep8-naming
+    "NPY",  # NumPy specific rules
+    "PERF", # Perflint: performance
+    "PIE",  # flake8-pie 
+    "PGH",  # pygrep-hooks
+    "PTH",  # flake8-use-pathlib 
+    "Q",    # flake8-quotes
+    "RUF",  # Ruff specific rules
+    "S",    # bandit security checks 
+    "SIM",  # flake8-simplify
+    "UP",   # pyupgrade
+    "W",    # Warning
+    "YTT",  # flake8-2020 
+]

@@ -1,11 +1,13 @@
-from . import utils
+from typing import Literal
+
 import matplotlib.pyplot as plt
-from matplotlib.colors import Colormap
-from matplotlib.axes import Axes
 import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.colors import Colormap
 from numpy import float64, int_
 from numpy.typing import NDArray
-from typing import Optional, Literal
+
+from . import utils
 
 A_NOTES = ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"]
 C_NOTES = A_NOTES[3:] + A_NOTES[:3]
@@ -14,7 +16,9 @@ F64_MIN = np.finfo(float64).smallest_subnormal
 
 
 def _frames_to_samples(
-    frame_id: NDArray[int_], hop_length: int, n_fft: Optional[int] = None
+    frame_id: NDArray[int_],
+    hop_length: int,
+    n_fft: int | None = None,
 ) -> NDArray[int_]:
     """Convert frame indices to sample indices.
 
@@ -26,7 +30,10 @@ def _frames_to_samples(
     return (np.asanyarray(frame_id) * hop_length + offset).astype(int)
 
 
-def _samples_to_time(sample_id: NDArray[int_], sr: float):
+def _samples_to_time(
+    sample_id: NDArray[int_],
+    sr: float,
+) -> NDArray[np.float64]:
     """Convert sample indices to time in seconds.
 
     Returns `sample_id` / `sr`."""
@@ -37,13 +44,14 @@ def _frames_to_time(
     frame_id: NDArray[int_],
     hop_length: int,
     sr: float,
-    n_fft: Optional[int] = None,
-):
+    n_fft: int | None = None,
+) -> NDArray[np.float64]:
     """Convert frame indices to time in seconds.
 
     See `_samples_to_time` and `_frames_to_samples`."""
     return _samples_to_time(
-        _frames_to_samples(frame_id, hop_length, n_fft), sr
+        _frames_to_samples(frame_id, hop_length, n_fft),
+        sr,
     )
 
 
@@ -63,17 +71,20 @@ def _do_create_display(
     n_fft: int,
     freqs: NDArray[float64],
     cmap: str | Colormap = "inferno",
-    ax: Optional[Axes] = None,
-):
+    ax: Axes | None = None,
+) -> plt.QuadMesh:
     if ax is None:
         ax = plt.gca()
     elif not isinstance(ax, Axes):
         raise TypeError(
             "`ax` must be an instance of `matplotlib.axes.Axes`. "
-            "Found `type(axes)=={}`".format(type(ax))
+            f"Found `type(axes)=={type(ax)}`",
         )
     times = _frames_to_time(
-        np.arange(spec.shape[1]), hop_size, sample_rate, n_fft
+        np.arange(spec.shape[1]),
+        hop_size,
+        sample_rate,
+        n_fft,
     )
     ax.set_xlabel("Time [s]")
     return ax.pcolormesh(times, freqs, spec, cmap=cmap)
@@ -86,8 +97,8 @@ def create_display(
     sample_rate: int,
     max_db: float = 60.0,
     cmap: str | Colormap = "inferno",
-    ax: Optional[Axes] = None,
-):
+    ax: Axes | None = None,
+) -> plt.QuadMesh:
     """Create a spectrogram display image.
 
     Returns a pyplot colormesh displaying the given spectrogram data
@@ -108,12 +119,18 @@ def create_display(
     :param ax: Axes to plot on, default is `plt.gca()`.
     :type ax: Axes, optional
     """
-    freqs = np.fft.rfftfreq(n_fft, d=1 / sample_rate)
-    S_db = _db_scale(spec, max_db)
+    freqs = np.fft.rfftfreq(n_fft, d=1 / sample_rate).astype(np.float64)
+    s_db = _db_scale(spec, max_db)
     if ax is not None:
         ax.set_ylabel("Frequency [Hz]")
     return _do_create_display(
-        S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
+        s_db,
+        hop_size,
+        sample_rate,
+        n_fft,
+        freqs,
+        cmap,
+        ax,
     )
 
 
@@ -125,8 +142,8 @@ def create_display_chroma(
     n_chroma: int = N_CHROMA,
     base_c: bool = True,
     cmap: str | Colormap = "inferno",
-    ax: Optional[Axes] = None,
-):
+    ax: Axes | None = None,
+) -> plt.QuadMesh:
     """Create a chromagram display image.
 
     Returns a pyplot colormesh displaying the given chromagram data
@@ -151,13 +168,19 @@ def create_display_chroma(
     :param ax: Axes to plot on, default is `plt.gca()`.
     :type ax: Axes, optional
     """
-    freqs = np.arange(n_chroma)
+    freqs = np.arange(n_chroma).astype(np.float64)
     if ax is not None:
         ax.set_ylabel("Chroma pitch")
         if n_chroma == N_CHROMA:
             ax.set_yticks(freqs, labels=C_NOTES if base_c else A_NOTES)
     return _do_create_display(
-        chroma, hop_size, sample_rate, n_fft, freqs, cmap, ax
+        chroma,
+        hop_size,
+        sample_rate,
+        n_fft,
+        freqs,
+        cmap,
+        ax,
     )
 
 
@@ -169,8 +192,8 @@ def create_display_mel(
     n_mel: int = 128,
     max_db: float = 60.0,
     cmap: str | Colormap = "inferno",
-    ax: Optional[Axes] = None,
-):
+    ax: Axes | None = None,
+) -> plt.QuadMesh:
     """
     Create a mel spectrogram display image.
 
@@ -199,11 +222,17 @@ def create_display_mel(
     """
     max_f = sample_rate // 2
     freqs = utils.mel_frequencies(n_mel, max_f)
-    S_db = _db_scale(mel_spec, max_db)
+    s_db = _db_scale(mel_spec, max_db)
     if ax is not None:
         ax.set_ylabel("Frequency [Hz]")
     return _do_create_display(
-        S_db, hop_size, sample_rate, n_fft, freqs, cmap, ax
+        s_db,
+        hop_size,
+        sample_rate,
+        n_fft,
+        freqs,
+        cmap,
+        ax,
     )
 
 
@@ -215,12 +244,12 @@ def display_figure(
     max_db: float = 60.0,
     cmap: str | Colormap = "inferno",
     figsize: tuple[int, int] = (10, 4),
-    savefile: Optional[str] = None,
+    savefile: str | None = None,
     spec_type: Literal["spec", "chroma", "mel"] = "spec",
     n_chroma: int = N_CHROMA,
     base_c: bool = True,
     n_mel: int = 128,
-):
+) -> plt.Figure:
     """
     Create a pyplot figure with the spectrogram display and a decibel colorbar.
 
@@ -267,26 +296,46 @@ def display_figure(
     match spec_type:
         case "spec":
             im = create_display(
-                spec, n_fft, hop_size, sample_rate, max_db, cmap, ax
+                spec,
+                n_fft,
+                hop_size,
+                sample_rate,
+                max_db,
+                cmap,
+                ax,
             )
             fig.suptitle("Spectrogram")
             fig.colorbar(im, format="%+2.f dB")
         case "chroma":
             im = create_display_chroma(
-                spec, n_fft, hop_size, sample_rate, n_chroma, base_c, cmap, ax
+                spec,
+                n_fft,
+                hop_size,
+                sample_rate,
+                n_chroma,
+                base_c,
+                cmap,
+                ax,
             )
             fig.suptitle("Chromagram")
             fig.colorbar(im, label="Intensity")
         case "mel":
             im = create_display_mel(
-                spec, n_fft, hop_size, sample_rate, n_mel, max_db, cmap, ax
+                spec,
+                n_fft,
+                hop_size,
+                sample_rate,
+                n_mel,
+                max_db,
+                cmap,
+                ax,
             )
             fig.suptitle("Mel Spectrogram")
             fig.colorbar(im, format="%+2.f dB")
         case _:
             raise ValueError(
                 "`spec_type` must be either 'spec', 'chroma' or 'mel'."
-                "Received: '{}'".format(spec_type)
+                f"Received: '{spec_type}'",
             )
     if savefile:
         fig.savefig(savefile)

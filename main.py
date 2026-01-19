@@ -1,11 +1,11 @@
-from librosa_alternative import audio_io, features, display  # type: ignore
-import matplotlib.pyplot as plt
 import sys
 
+import matplotlib.pyplot as plt
+from librosa_alternative import audio_io, display, features  # type: F821
 
-def main():
+
+def main() -> None:
     """Example script using the library.
-
     Command line arguments:
     main [audio file path] [spectrogram type {"spec", "chroma", "mel"}]
     """
@@ -21,11 +21,17 @@ def main():
     match spec_type:
         case "chroma":
             spec = features.create_chromagram(
-                spec, n_chroma=12, n_fft=n_fft, sr=sample_rate
+                spec,
+                n_chroma=12,
+                n_fft=n_fft,
+                sr=sample_rate,
             )
         case "mel":
             spec = features.create_mel_spectrogram(
-                spec, n_mel=128, n_fft=n_fft, sr=sample_rate
+                spec,
+                n_mel=128,
+                n_fft=n_fft,
+                sr=sample_rate,
             )
     display.display_figure(
         spec,

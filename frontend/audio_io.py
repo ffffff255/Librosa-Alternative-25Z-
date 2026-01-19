@@ -1,6 +1,7 @@
-from numpy import float64, ndarray, dtype
+from numpy import dtype, float64, ndarray
+
 from ._backend import (
-    librosa_alternative_backend as backend,  # type: ignore
+    librosa_alternative_backend as backend,  # type: F821
 )
 
 
