@@ -14,6 +14,29 @@ Kod dostępny z poziomu Pythona znajduje się w pliku `backend/src/python.rs` i 
 
 W kodzie backendowym znajdują się dwie struktury implementujące tę samą cechę `Filter` —     `MelFilter` i `ChromaFilter`. Są to jedyne wykorzystane "klasopodobne" obiekty.
 
+# Metryki kodu:
+## Backend - narzędzie tarpaulin:
+```
+|| Tested/Total Lines:
+|| src/fft.rs: 117/117 +0.00%
+|| src/io.rs: 40/48 +0.00%
+|| src/lib.rs: 0/1 +0.00%
+|| src/python.rs: 0/14 +0.00%
+|| src/utils.rs: 27/27 +0.00%
+|| 
+88.89% coverage, 184/207 lines covered, +0.00% change in coverage
+```
+Modułów `lib.rs` i `python.rs` nie ma sensu testować, ponieważ `lib.rs` tylko reeksportuje funkcje, a `python.rs` zawiera tylko wrappery na rustowe funkcje do pythona.
+## Frontend:
+Frontend zawiera tylko wrappery na funkcje backendowe, które już są przetestowane na backendzie - nie ma sensu ich testować, i funkcje do wizualizacji - trudne do przetestowania jednostkowo.
+### Wyniki narzędzia cloc:
+-------------------------------------------------------------------------------
+Language                     files          blank        comment           code
+-------------------------------------------------------------------------------
+Python                           3             51            171            183
+-------------------------------------------------------------------------------
+SUM:                             3             51            171            183
+
 # Zakres wykonanych prac
 Całą funkcjonalność założoną w dokumentacji wstępnej udało się zrealizować — tzn.:
 + wczytanie pliku audio w formatach, o których była mowa w dokumentacji wstępnej, czyli MP3, WAV, FLAC  (pozostałe formaty wspierane przez bibliotękę `Symphonia` powinny działać, ale nie były testowane)
