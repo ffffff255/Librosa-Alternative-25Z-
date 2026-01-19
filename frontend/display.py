@@ -163,7 +163,7 @@ def create_display_chroma(
     :param n_chroma: Amount of chroma pitch bins, default is 12.
     :type n_chroma: int, optional
     :param base_c: Whether to base the chromagram on C (True) or A (False),
-    default is True (C).
+        default is True (C).
     :type base_c: bool, optional
     :param cmap: Matplotlib colormap for the image, default is "inferno".
     :type cmap: str or Colormap, optional
@@ -277,15 +277,15 @@ def display_figure(
     :param savefile: Saved spectrogram filename, default is None (don't save).
     :type savefile: str, optional
     :param spec_type: Type of spectrogram to display
-    (regular, chromagram, mel spectrogram), default is "spec" (regular).
+        (regular, chromagram, mel spectrogram), default is "spec" (regular).
     :type spec_type: {"spec", "chroma", "mel"}, optional
     :param n_chroma: Amount of chroma pitch bins, default is 12.
     :type n_chroma: int, optional
     :param base_c: [chromagram only] Whether to base the chroma pitch bins
-    on C (True) or A (False), default is True (C).
+        on C (True) or A (False), default is True (C).
     :type base_c: bool, optional
     :param n_mel: [mel spectrogram only] Amount of mel scale frequency bins,
-    default is 128.
+        default is 128.
     :type n_mel: int, optional
     """
     fig, ax = plt.subplots(figsize=figsize, layout="constrained")
