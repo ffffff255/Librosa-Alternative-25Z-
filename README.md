@@ -11,7 +11,7 @@ W przypadku Windowsa zalecane jest użycie `cmd.exe` ze względu na możliwy bra
 
 ## Kompilacja biblioteki do .whl:
 1. Po wykonaniu polecenia `just build-whole` plik .whl znajduje się w `dist`.
-2. Bibliotekę instalujemy poleceniem `pip install nazwa_pliku.whl` w środowisku wirtualnym
+2. Bibliotekę instalujemy poleceniem `pip install nazwa_pliku.whl` w środowisku wirtualnym (na potrzeby uruchomienia przykładowego skryptu `main.py` wystarczy `uv sync`).
 
 
 ## Generowanie dokumentacji
@@ -20,7 +20,7 @@ Dokumentację powinno się generować po zbudowaniu aplikacji komendą `just bui
 #### Rust
 ```shell
 cd backend
-RUSTDOCFLAGS="--crate-type rlib" cargo doc --release
+RUSTDOCFLAGS="--crate-type rlib" cargo doc --release --no-default-features
 python3 -m http.server -d target/doc
 ```
 Dokumentację można przeglądać pod adresem http://localhost:8000/librosa_alternative_backend/.
@@ -39,7 +39,7 @@ Dokumentację można przeglądać pod adresem http://localhost:8000/.
 #### Rust
 ```console
 cd backend
-cargo doc --no-deps
+cargo doc --no-deps --release --no-default-features
 python -m http.server -d target\doc
 ```
 Dokumentację można przeglądać pod adresem http://localhost:8000/librosa_alternative_backend/.
