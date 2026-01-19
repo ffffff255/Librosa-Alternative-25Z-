@@ -6,14 +6,20 @@ Kod podzielony jest na dwie części:
     + spektrogram mela
 + Frontend 
     + warstwa wizualizacji 
-    + uproszczony interfejs biblioteki
+    + uproszczony (łatwiejszy w użyciu) interfejs biblioteki
 
 Kod dostępny z poziomu Pythona znajduje się w pliku `backend/src/python.rs` i jest to po prostu zbiór kilku funkcji. Skompilowaną  przy pomocy narzędzia `maturin` bibliotekę backendową dołączamy jako moduł `_backend` we frontendzie.
 
 
 
 W kodzie backendowym znajdują się dwie struktury implementujące tę samą cechę `Filter` —     `MelFilter` i `ChromaFilter`. Są to jedyne wykorzystane "klasopodobne" obiekty.
-
+# Narzędzia do statycznej analizy kodu
+## Backend
++ linter - `cargo clippy`
++ formater - `cargo fmt`
+## Frontend:
++ linter - `ruff`
++ formater - `black-formatter`
 # Metryki kodu:
 ## Backend - narzędzie tarpaulin:
 ```
@@ -46,7 +52,7 @@ Całą funkcjonalność założoną w dokumentacji wstępnej udało się zrealiz
 
 ## Nieprzewidziane przeszkody
 + Nieuruchomienie komendy `cargo update` skutkowało niebudującą się biblioteką na niektórych urządzeniach.
-+ Spakowanie biblioteki rustowej do pythonowego .whl sprawiło więcej problemu niż można się było spodziewać.  
++ Spakowanie biblioteki rustowej jako zależności pythonowego .whl sprawiło więcej problemów niż można się było spodziewać.  
 + Stworzenie odpowiedniego `justfile` dla Windows wymagało rozwiązywania niedorzecznie dużej liczby usterek przez przeróżne obejścia.
 + Względna optymalizacja biblioteki tak, aby osiągała ona przynajmniej podobne wyniki do `librosa` była bardziej skomplikowana niż przewidywaliśmy
 
