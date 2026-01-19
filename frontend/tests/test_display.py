@@ -8,6 +8,8 @@ from librosa_alternative.display import (  # type: F821
 from numpy import allclose, isclose
 from pytest import warns
 
+# pyright: reportArgumentType=false
+
 
 def test_samples_to_time_scalar():
     assert isclose(_samples_to_time(1, 1000), 0.001)

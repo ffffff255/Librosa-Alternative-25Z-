@@ -1,7 +1,7 @@
 from numpy import dtype, float64, ndarray
 
 from ._backend import (
-    librosa_alternative_backend as backend,  # type: F821
+    librosa_alternative_backend as backend,  # type: F821 # pyright: ignore[reportAttributeAccessIssue]  # noqa: E501, RUF100
 )
 
 

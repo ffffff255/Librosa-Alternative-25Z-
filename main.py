@@ -43,7 +43,7 @@ def main() -> None:
         hop,
         sample_rate,
         savefile="spectrogram.png",
-        spec_type=spec_type,
+        spec_type=spec_type,  # pyright: ignore[reportArgumentType]
     )
     plt.show()
 
