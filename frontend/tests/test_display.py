@@ -1,11 +1,11 @@
-from librosa_alternative.display import (  # type: ignore
-    _samples_to_time,
+import numpy as np
+from librosa_alternative.display import (  # type: F821
+    _db_scale,
     _frames_to_samples,
     _frames_to_time,
-    _db_scale,
+    _samples_to_time,
 )
-import numpy as np
-from numpy import isclose, allclose
+from numpy import allclose, isclose
 from pytest import warns
 
 
@@ -55,7 +55,8 @@ def test_frames_to_time():
 
 def test_frames_to_time_offset():
     assert allclose(
-        _frames_to_time([0, 1, 2], 5, 11, 16), [8 / 11, 13 / 11, 18 / 11]
+        _frames_to_time([0, 1, 2], 5, 11, 16),
+        [8 / 11, 13 / 11, 18 / 11],
     )
 
 

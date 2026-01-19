@@ -11,5 +11,6 @@
 	"[python]": {
 		"editor.defaultFormatter": "ms-python.black-formatter"
 	}
+	"python.linting.ruffArgs": ["--config", "${workspaceFolder}/path/to/pyproject.toml"]
 	// "rust-analyzer.checkOnSave.command": "clippy"
 }

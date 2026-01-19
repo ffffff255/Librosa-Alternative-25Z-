@@ -3,7 +3,9 @@ from typing import Literal
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
+from matplotlib.collections import QuadMesh
 from matplotlib.colors import Colormap
+from matplotlib.figure import Figure
 from numpy import float64, int_
 from numpy.typing import NDArray
 
@@ -72,7 +74,7 @@ def _do_create_display(
     freqs: NDArray[float64],
     cmap: str | Colormap = "inferno",
     ax: Axes | None = None,
-) -> plt.QuadMesh:
+) -> QuadMesh:
     if ax is None:
         ax = plt.gca()
     elif not isinstance(ax, Axes):
@@ -98,7 +100,7 @@ def create_display(
     max_db: float = 60.0,
     cmap: str | Colormap = "inferno",
     ax: Axes | None = None,
-) -> plt.QuadMesh:
+) -> QuadMesh:
     """Create a spectrogram display image.
 
     Returns a pyplot colormesh displaying the given spectrogram data
@@ -143,7 +145,7 @@ def create_display_chroma(
     base_c: bool = True,
     cmap: str | Colormap = "inferno",
     ax: Axes | None = None,
-) -> plt.QuadMesh:
+) -> QuadMesh:
     """Create a chromagram display image.
 
     Returns a pyplot colormesh displaying the given chromagram data
@@ -193,7 +195,7 @@ def create_display_mel(
     max_db: float = 60.0,
     cmap: str | Colormap = "inferno",
     ax: Axes | None = None,
-) -> plt.QuadMesh:
+) -> QuadMesh:
     """
     Create a mel spectrogram display image.
 
@@ -249,7 +251,7 @@ def display_figure(
     n_chroma: int = N_CHROMA,
     base_c: bool = True,
     n_mel: int = 128,
-) -> plt.Figure:
+) -> Figure:
     """
     Create a pyplot figure with the spectrogram display and a decibel colorbar.
 
